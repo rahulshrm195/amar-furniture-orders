@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v4.11.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v4.12.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -516,6 +516,19 @@ span.dlv{cursor:default}
 .cp-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 5px 5px 12px;border-radius:20px;background:var(--surface);border:1px solid var(--border);font-size:13px;font-weight:600}
 .cp-chip button{width:22px;height:22px;border-radius:50%;border:none;background:var(--ivory);color:var(--ink2);display:flex;align-items:center;justify-content:center}
 .cp-chip button:hover{background:var(--red-soft);color:var(--red)}
+/* AI Assistant Access (v4.12.0) */
+.bot-hint{font-size:12px;color:var(--ink2);line-height:1.45;margin:4px 0 8px}
+.bot-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.bot-row{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 12px;border-radius:14px;background:var(--glass-bg);border:1px solid var(--glass-border)}
+.bot-row b{font-size:13.5px}
+.bot-row small{display:block;font-size:11.5px;color:var(--ink2);font-family:var(--mono);overflow:hidden;text-overflow:ellipsis}
+.bot-row>div{flex:1;min-width:0}
+.bot-row .chip{flex:0 0 auto}
+.bot-new{margin:8px 0;padding:10px 12px;border-radius:14px;background:var(--amber-soft);border:1px solid rgba(166,94,0,.3);font-size:12.5px;line-height:1.5}
+.bot-cmd{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.bot-cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font-family:var(--mono);font-size:11.5px;padding:8px 10px;border-radius:10px;background:var(--field-bg);border:1px solid var(--field-border)}
+.bot-cmd .btn{min-height:36px;padding:0 12px;flex:0 0 auto}
+.bot-setup summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--clay);margin:4px 0 8px}
 .cp-add{display:flex;gap:6px}
 .cp-add .btn{width:auto;padding:0 18px}
 
@@ -993,7 +1006,7 @@ html{touch-action:manipulation}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.11.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.12.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1266,6 +1279,22 @@ html{touch-action:manipulation}
       <div class="cp-list" id="cp-list"></div>
       <div class="cp-add"><input type="text" id="cp-input" placeholder="Add a name" autocomplete="off" onkeydown="if(event.key==='Enter')addCarpenter()"><button class="btn btn-ghost" onclick="addCarpenter()">Add</button></div>
     </div>
+    <div class="field bot-sec" style="margin-top:18px">
+      <label>AI Assistant Access (Hermes)</label>
+      <div class="bot-hint">A login for an AI assistant such as Hermes, through the orders MCP server. It can look up, create and update orders, add notes and make cut lists; it can't delete or archive orders, record payments, tick pieces or change Settings. Switch it off here to cut it off at once.</div>
+      <div class="bot-list" id="bot-list"></div>
+      <div class="cp-add"><input type="text" id="bot-name" placeholder="Bot name, e.g. hermes" autocomplete="off" onkeydown="if(event.key==='Enter')createBot()"><button class="btn btn-ghost" onclick="createBot()">Create Bot Login</button></div>
+      <div id="bot-new"></div>
+      <details class="bot-setup"><summary>Set up Hermes on the Mac</summary>
+        <div class="bot-hint">Open Terminal on the Mac that runs Hermes and run the first time:</div>
+        <div class="bot-cmd"><code>curl -fsSL https://raw.githubusercontent.com/rahulshrm195/amar-furniture-orders/main/mcp/setup.sh | bash</code><button class="btn btn-ghost" onclick="copyText(this.previousElementSibling.textContent)">Copy</button></div>
+        <div class="bot-hint">Later (update, or a new password):</div>
+        <div class="bot-cmd"><code>bash ~/amar-orders-mcp/mcp/setup.sh</code><button class="btn btn-ghost" onclick="copyText(this.previousElementSibling.textContent)">Copy</button></div>
+        <div class="bot-hint">For a separate Hermes bot (profile), e.g. Lathe Order Entry:</div>
+        <div class="bot-cmd"><code>HERMES_HOME="$HOME/.hermes/profiles/lathe-order-entry" bash ~/amar-orders-mcp/mcp/setup.sh</code><button class="btn btn-ghost" onclick="copyText(this.previousElementSibling.textContent)">Copy</button></div>
+        <div class="bot-hint">Then restart Hermes or type /reload mcp. Full guide: <a href="https://github.com/rahulshrm195/amar-furniture-orders/blob/main/mcp/README.md" target="_blank" rel="noopener">mcp/README.md</a></div>
+      </details>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeSettingsModal()">Close</button>
     </div>
@@ -1314,11 +1343,11 @@ html{touch-action:manipulation}
 
 <!-- FIREBASE -->
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged }
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged, createUserWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, deleteDoc, doc,
-  onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, terminate, arrayUnion, increment }
+  onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, terminate, arrayUnion, increment, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ── YOUR FIREBASE CONFIG ──
@@ -1394,6 +1423,28 @@ window._saveCutList = (id, meta, notes, edited, groups = []) => runTransaction(d
   if (cur) tx.update(ref, data);
   else tx.set(ref, { ...data, active: false, createdAt: serverTimestamp(), createdBy: auth.currentUser?.email || '' });
 });
+
+// ── AI ASSISTANT LOGINS (orders MCP for Hermes, v4.12.0) ──
+// A bot is its own Firebase login (name@bots.orders.amarfurniture.in) plus a bots/{uid} record the owner can switch
+// off; the Firestore rules let only an active bot in, and never to delete, archive, payments or Settings.
+const BOT_DOMAIN = 'bots.orders.amarfurniture.in';
+window._BOT_DOMAIN = BOT_DOMAIN;
+window._createBotLogin = async (name, password) => {
+  await getDocs(collection(db, 'bots'));   // the new rules must be published first, or the login would be wasted
+  const email = name + '@' + BOT_DOMAIN;
+  // A second Firebase app makes the login, so this browser stays signed in as the owner
+  const sec = initializeApp(firebaseConfig, 'bot-maker-' + Date.now());
+  try {
+    const cred = await createUserWithEmailAndPassword(getAuth(sec), email, password);
+    await setDoc(doc(db, 'bots', cred.user.uid), { name, email, active: true, createdAt: serverTimestamp(), createdBy: auth.currentUser?.email || '' });
+    return { email, uid: cred.user.uid };
+  } finally { fbSignOut(getAuth(sec)).catch(() => {}); deleteApp(sec).catch(() => {}); }
+};
+window._listenBots = () => onSnapshot(collection(db, 'bots'), snap => {
+  window._bots = snap.docs.map(d => ({ uid: d.id, ...d.data() })).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+  window._botsErr = '';
+  if (typeof renderBots === 'function') renderBots();
+}, err => { window._botsErr = err.code || err.message; if (typeof renderBots === 'function') renderBots(); });
 
 // ── ORDER NUMBERS ──
 // One running counter (settings/app.lastOrderNo) hands out #1001, #1002, ...
@@ -1475,6 +1526,7 @@ onAuthStateChanged(auth, user => {
     applyLanguage();
     startListening();
     listenCutLists();
+    if (isAdmin) window._listenBots();
     requestNotificationPermission();
   } else {
     window._currentUser = null; window._isAdmin = false;
@@ -1729,7 +1781,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v4.11.0';
+const APP_VERSION = 'v4.12.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2214,6 +2266,8 @@ function buildCard(p) {
   // Modular / Other orders share the Plywood section, so their cards say which they are
   const typeChip = !(ready || hold) && (p.projectType === 'modular' || p.projectType === 'other') ? `<div class="chip plain">${escHtml(typeLabelOf(p))}</div>` : '';
   const sizeChip = jobSize(p) === 'b' ? '<div class="chip size-b">BIG</div>' : jobSize(p) === 's' ? '<div class="chip plain">Small</div>' : '';
+  // Orders saved by the AI assistant (orders MCP, v4.12.0) carry its name until delivered
+  const botChip = p.bot && !isDelivered(p) ? `<div class="chip plain" title="Created by the AI assistant ${escHtml(p.bot)}">🤖 ${escHtml(p.bot)}</div>` : '';
   const cpChip = p.carpenter && !isDelivered(p) ? `<div class="chip plain" title="Carpenter">${svgi('user', 11, 2)} ${escHtml(p.carpenter)}</div>` : '';
   const dlvN = (p.items || []).filter(it => it.deliveredAt).length;
   const dlvChip = dlvN && !isDelivered(p) ? `<div class="chip s4" title="Items delivered so far (tap the card to see which)">Part delivered · ${dlvN}/${p.items.length}</div>` : '';
@@ -2318,7 +2372,7 @@ function buildCard(p) {
       </div>
       <div class="oc-days"><div class="oc-days-n">${daysText}</div><div class="oc-days-l">${daysLbl}</div></div>
     </div>
-    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${cpChip}${dlvChip}${holdChip}${folderChip}${archChip}</div>
+    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${botChip}${cpChip}${dlvChip}${holdChip}${folderChip}${archChip}</div>
     <div class="oc-chips"><div class="chip plain">Due ${date}</div>${cutChip}${money}</div>
     <div class="note-block">
       <div class="note-row" onclick="toggleNoteBox(this)">${svgi('note', 13)}<div class="note-text ${latest ? 'has' : ''}">${latest || T('noActivity')}</div></div>
@@ -3200,6 +3254,7 @@ function renderOrderModal() {
       ${fact('Due date', fmtFull(p.deadline))}
       ${p.deliveredAt ? fact('Delivered on', fmtFull(p.deliveredAt)) : ''}
       ${p.carpenter ? fact('Carpenter', escHtml(p.carpenter)) : ''}
+      ${p.bot ? fact('Created by', '🤖 ' + escHtml(p.bot) + ' (AI assistant)') : ''}
     </div>
     ${money ? `<div class="pay-sum od-sec"><div><small>Total</small><b>${rupee(Number(p.amount) || 0)}</b></div><div><small>Received</small><b>${rupee(Number(p.advance) || 0)}</b></div><div><small>Balance</small><b>${bal ? rupee(bal) : 'Paid'}</b></div></div>
     <div class="od-sec"><div class="dt-lbl">Payments</div>${historyHtml(p)}</div>` : ''}
@@ -4296,6 +4351,7 @@ function closeStatusModal() { document.getElementById('status-modal').classList.
 
 window.openSettingsModal = function() {
   updateSettingsModalUI();
+  renderBots(); document.getElementById('bot-new').innerHTML = '';
   fillThemeSegs();
   document.getElementById('settings-modal').classList.add('open');
 };
@@ -4307,6 +4363,45 @@ function updateSettingsModalUI() {
   const cp = document.getElementById('cp-list');
   if (cp) cp.innerHTML = (window._carpenters || []).map((n, i) =>
     `<span class="cp-chip">${escHtml(n)}<button aria-label="Remove ${escHtml(n)}" onclick="removeCarpenter(${i})">${svgi('close', 11, 2)}</button></span>`).join('');
+}
+
+// ── AI Assistant Access: bot logins for the orders MCP server (v4.12.0) ──
+function renderBots() {
+  const el = document.getElementById('bot-list'); if (!el) return;
+  const bots = window._bots || [];
+  el.innerHTML = window._botsErr ? `<div class="bot-hint" style="color:var(--red)">Can't read the bot logins (${escHtml(window._botsErr)}). Publish the latest firestore.rules first.</div>`
+    : bots.length ? bots.map(b => `<div class="bot-row"><div><b>🤖 ${escHtml(b.name)}</b><small>${escHtml(b.email)}</small></div>
+        <span class="chip ${b.active ? 's4' : 'plain'}">${b.active ? 'Active' : 'Off'}</span>
+        <button class="btn btn-ghost" style="min-height:36px;padding:0 12px" onclick="toggleBot('${b.uid}')">${b.active ? 'Switch off' : 'Switch on'}</button></div>`).join('')
+    : '<div class="bot-hint">No bot logins yet.</div>';
+}
+function toggleBot(uid) {
+  const b = (window._bots || []).find(x => x.uid === uid); if (!b) return;
+  if (b.active && !confirm(`Switch off ${b.name}? It can do nothing until you switch it on again.`)) return;
+  fsDone(_updateDoc(_doc(_db, 'bots', uid), { active: !b.active }), b.active ? b.name + ' switched off' : b.name + ' switched on');
+}
+async function createBot() {
+  const inp = document.getElementById('bot-name');
+  const name = inp.value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+  if (!name) { showToast('Type a bot name: letters, numbers or -'); return; }
+  if (!navigator.onLine) { showToast('Creating a bot login needs internet'); return; }
+  // 20 random letters and digits, shown once
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  const password = [...crypto.getRandomValues(new Uint32Array(20))].map(n => abc[n % abc.length]).join('');
+  try {
+    const { email } = await window._createBotLogin(name, password);
+    inp.value = '';
+    document.getElementById('bot-new').innerHTML = `<div class="bot-new"><b>Bot login created.</b> Copy the password now: it isn't shown again.
+      <div class="bot-cmd" style="margin-top:8px"><code>${escHtml(email)}</code><button class="btn btn-ghost" onclick="copyText('${escHtml(email)}')">Copy</button></div>
+      <div class="bot-cmd"><code>${password}</code><button class="btn btn-ghost" onclick="copyText('${password}')">Copy</button></div>
+      Run the setup command below on the Mac that runs Hermes and paste them there. Don't share a screenshot of this box.</div>`;
+  } catch (err) {
+    showToast(err?.code === 'permission-denied' ? 'Publish the latest firestore.rules first (Firebase → Firestore → Rules)'
+      : err?.code === 'auth/email-already-in-use' ? `A login called ${name} already exists; pick another name` : 'Could not create the login: ' + (err?.code || err?.message || 'error'));
+  }
+}
+function copyText(t) {
+  (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => showToast('Copied')).catch(() => { window.prompt('Copy this:', t); });
 }
 
 // Carpenter names: the workshop tablet asks "who cut this?" from this list.

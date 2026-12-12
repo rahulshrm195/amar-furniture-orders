@@ -6,34 +6,63 @@ service cloud.firestore {
     function signedIn()   { return request.auth != null; }
     // The workshop tablet's login: cut lists only, never orders or settings.
     function isWorkshop() { return signedIn() && request.auth.token.email == "workshop@amarfurniture.in"; }
-    function isStaff()    { return signedIn() && !isWorkshop(); }
     function isAdmin()    { return signedIn() && request.auth.token.email in [
       "rahulshrm195@gmail.com"
     ]; }
+    // The people who use the orders app (the app's ADMIN_EMAILS and MANAGER_EMAILS). Anyone else who manages
+    // to create an account in this Firebase project is kept out. Add a new person's email here.
+    function isPerson()   { return signedIn() && request.auth.token.email in [
+      "rahulshrm195@gmail.com",
+      "rahul@amarfurniture.in",
+      "father@amarfurniture.in",
+      "manager@amarfurniture.in"
+    ]; }
+    // AI-agent logins (the orders MCP server for Hermes), created by the owner in Settings → AI Assistant Access.
+    // Switched off there (active: false) they can do nothing.
+    function botPath()    { return /databases/$(database)/documents/bots/$(request.auth.uid); }
+    function isBot()      { return signedIn() && exists(botPath()) && get(botPath()).data.active == true; }
+    function isStaff()    { return isPerson() || isBot(); }
+    // What a bot may change on an order: never archive, number, payments or who created it.
+    function botFields()  { return ['status', 'deliveredAt', 'carpenter', 'client', 'phone', 'item', 'orderDate', 'deadline',
+      'size', 'onHold', 'notes', 'internalNotes', 'amount', 'latheValue', 'cncValue', 'items', 'activityLog', 'updatedAt',
+      'driveFolderUrl', 'driveFolderName', 'driveFolderStatus']; }
 
     match /projects/{projectId} {
       allow read: if isStaff();
-      allow create, delete: if isAdmin();
-      allow update: if isStaff();
+      allow create: if isAdmin() ||
+        (isBot() && request.resource.data.createdBy == request.auth.token.email && request.resource.data.bot is string);
+      allow delete: if isAdmin();
+      allow update: if isPerson() ||
+        (isBot() && resource.data.get('archived', false) != true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(botFields()));
     }
 
     match /settings/{docId} {
       allow read: if isStaff();
-      allow write: if isAdmin();
+      // A bot takes the next order number (settings/app.lastOrderNo), nothing else
+      allow write: if isAdmin() ||
+        (isBot() && docId == 'app' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastOrderNo']));
     }
 
     // Cut lists: no phone numbers or money in here.
     // The workshop may only tick pieces and pin a project ("Cutting now" / "Turning now" / "On CNC now").
+    // A bot may make a new order's cut list, but never changes one (so it can't touch the workshop's ticks).
     match /cutlists/{orderId} {
-      allow read: if signedIn();
-      allow create, delete: if isAdmin();
-      allow update: if isStaff() ||
+      allow read: if isStaff() || isWorkshop();
+      allow create: if isAdmin() || (isBot() && request.resource.data.createdBy == request.auth.token.email);
+      allow delete: if isAdmin();
+      allow update: if isPerson() ||
         (isWorkshop() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pieces', 'active', 'activeLathe', 'activeCnc', 'updatedAt']));
     }
 
     // Carpenter names for the tablet's "Who cut this?" buttons.
     match /workshop/{docId} {
-      allow read: if signedIn();
+      allow read: if isStaff() || isWorkshop();
+      allow write: if isAdmin();
+    }
+
+    // AI-agent logins — managed by the owner; a bot can read its own record
+    match /bots/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow write: if isAdmin();
     }
   }
