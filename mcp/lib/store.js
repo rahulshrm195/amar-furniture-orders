@@ -89,6 +89,24 @@ export function loadAll() {
   });
 }
 
+/** settings/app (workload settings among them); {} when missing. */
+export const loadSettings = () => guard(async () => { const d = await getDoc(doc(_db, 'settings', 'app')); return d.exists() ? d.data() : {}; });
+
+// HazriPro's attendance summary for the workload: a public, counts-only document, read without signing in (like the app).
+const CAP_URL = 'https://firestore.googleapis.com/v1/projects/attendpro-amar/databases/(default)/documents/orgs/amar/public/capacity';
+const fsVal = v => !v ? null : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? +v.doubleValue : 'stringValue' in v ? v.stringValue
+  : 'timestampValue' in v ? v.timestampValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(fsVal) : null;
+/** The summary as { people, present, byWeekday, to, … }, or null (sharing off, or no internet). */
+export async function loadCapacity() {
+  try {
+    const r = await fetch(CAP_URL, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const f = (await r.json()).fields || {}, c = {};
+    for (const k in f) c[k] = fsVal(f[k]);
+    return c;
+  } catch { return null; }
+}
+
 /** Next order number, inside a transaction like the app's _nextOrderNo, so two devices never get the same one. */
 function nextOrderNo(highest) {
   return runTransaction(_db, async tx => {

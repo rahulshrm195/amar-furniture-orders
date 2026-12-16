@@ -11,7 +11,7 @@ read a LathePro quote (`get_quote LP-076`) and save it as a Lathe Work order her
 
 | Tool | What it does |
 |---|---|
-| `daily_summary` | Running orders per section, overdue, due today and this week, drawings pending |
+| `daily_summary` | Running orders per section, overdue, due today and this week, drawings pending, and the workshop workload (busy until, orders that will miss their date, carpenters needed) |
 | `list_orders` | Search by #number, client, description or phone, or list a section (woodwork, lathe, ready, hold…) |
 | `get_order` | One order in full: dates, stage, amounts, items, specs, notes and cut list progress |
 | `cut_list` | The workshop cut list: each piece, its next step and whether it's cut / turned / on hold |

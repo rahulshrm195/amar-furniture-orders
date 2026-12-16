@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tidySize, fmtSize } from '../lib/sizes.js';
-import { buildOrder, buildPieces, cutMeta, findOrder, searchOrders, dailySummary, orderDetail, cutListDetail } from '../lib/orders.js';
+import { buildOrder, buildPieces, cutMeta, findOrder, searchOrders, dailySummary, orderDetail, cutListDetail, workload } from '../lib/orders.js';
 
 test('sizes are tidied like the app', () => {
   for (const [a, b] of [[40.5, '40 1/2'], ['16.25', '16 1/4'], ['69/2', '34 1/2'], ['34-1/2', '34 1/2'], ['34 ½', '34 1/2'], ['3', '3'], ['34.3', '34.3'], ['', '']]) assert.equal(tidySize(a), b);
@@ -91,4 +91,22 @@ test('summary, detail and cut list', () => {
   assert.equal(c.pieces[0].status, 'cut by Ravi, not turned');
   assert.equal(c.pieces[1].next, 'cut only');
   assert.equal(c.pieces[1].status, 'on hold');
+});
+
+test('workshop workload (same case as the app)', () => {
+  const mk = (n, x) => ({ id: 'w' + n, client: 'C' + n, orderNo: 1200 + n, status: 0, deadline: '2026-12-30', rank: n, ...x });
+  const ps = [mk(1, { size: 'b', deadline: '2026-12-20' }), mk(2, { status: 1, deadline: '2027-01-10' }), mk(3, { size: 's', status: 2, deadline: '2026-12-18' }),
+    mk(4, { onHold: true }), mk(5, { status: 3 }), mk(6, { workDays: 4, deadline: '2026-12-10' }), mk(7, { status: 4 }), mk(8, { archived: true })];
+  const cap = { people: 5, present: 4.6, byWeekday: [null, 5, 5, 2.5, 5, 5, 5], to: '2026-12-15' };
+  const w = workload(ps, {}, cap, '2026-12-16');
+  assert.equal(w.work_days_left, 23);
+  assert.equal(w.busy_working_days, 6);
+  assert.equal(w.busy_until, '2026-12-22');
+  assert.deepEqual(w.on_hold, { orders: 1, work_days: 6 });
+  assert.deepEqual(w.will_miss_date.map(x => [x.order_no, x.ready_about]), [['#1201', '2026-12-21']]);
+  assert.deepEqual(w.to_meet_every_date, { carpenters_needed: 6, until: '2026-12-20', or_outsource_work_days: 2 });
+  const f = workload(ps, { workload: { people: 4 } }, null, '2026-12-16');
+  assert.equal(f.source, 'carpenters number in Settings');
+  assert.equal(f.busy_until, '2026-12-22');
+  assert.ok(workload(ps, {}, null, '2026-12-16').note);
 });

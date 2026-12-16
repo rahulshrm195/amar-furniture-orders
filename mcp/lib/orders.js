@@ -182,7 +182,63 @@ export function searchOrders(projects, a, today = todayIST()) {
   return xs.sort((x, y) => (x.deadline || '9').localeCompare(y.deadline || '9'));
 }
 
-export function dailySummary(projects, cutlists, today = todayIST()) {
+// ── Workshop workload (index.html workloadPlan, v4.14.0) ──
+// Carpenter-days per order (its workDays, else its job size's days) times the share left at its stage; the shop's
+// carpenter-days per weekday from HazriPro's summary, else the Settings number (Wednesday half). The shop works
+// through the running orders by due date; on-hold orders are counted apart.
+export const WL_DEF = { s: 2, m: 6, b: 15, p0: 100, p1: 60, p2: 20, people: 0 };
+export function wlSettings(settings = {}) {
+  const w = settings.workload || {}, o = {};
+  for (const k in WL_DEF) { const v = parseFloat(w[k]); o[k] = Number.isFinite(v) && v >= 0 ? v : WL_DEF[k]; }
+  return o;
+}
+const jobSize = p => (p.size === 's' || p.size === 'b' ? p.size : 'm');
+export const workLeft = (p, w) => { const st = p.status ?? 0; return st >= 3 ? 0 : (+p.workDays > 0 ? +p.workDays : w[jobSize(p)]) * w['p' + st] / 100; };
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const weekday = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
+const r1 = n => Math.round(n * 10) / 10;
+
+export function workload(projects, settings, cap, today = todayIST()) {
+  const w = wlSettings(settings);
+  let byWd, people, source;
+  if (cap && cap.people > 0 && Array.isArray(cap.byWeekday) && cap.byWeekday.some(v => v > 0)) {
+    byWd = cap.byWeekday.map(v => +v || 0); people = cap.people; source = `HazriPro attendance, as of ${cap.to || '?'}`;
+  } else if (w.people > 0) {
+    people = w.people; byWd = [0, 1, 2, 3, 4, 5, 6].map(d => (d === 3 ? people / 2 : people)); source = 'carpenters number in Settings';
+  } else return { note: 'No carpenter count: switch on Workload sharing in HazriPro, or set the carpenters in the app\'s Settings → Workshop workload.' };
+  const all = projects.filter(p => !isArchived(p) && !isDelivered(p));
+  const held = all.filter(p => p.onHold && workLeft(p, w) > 0);
+  const dl = p => p.deadline || '9999';
+  const q = all.filter(p => !p.onHold && workLeft(p, w) > 0)
+    .sort((a, b) => (dl(a) < dl(b) ? -1 : dl(a) > dl(b) ? 1 : (a.rank ?? 0) - (b.rank ?? 0)));
+  const MAXD = 1500, capCum = [], perCum = [];
+  for (let i = 0, c = 0, pc = 0; i < MAXD; i++) { const v = byWd[weekday(addDays(today, i))]; capCum.push(c += v); perCum.push(pc += v / people); }
+  const late = [];
+  let load = 0, i = 0, need = 0, needUntil = null, short = 0;
+  for (const p of q) {
+    load += workLeft(p, w);
+    while (i < MAXD - 1 && capCum[i] < load - 1e-9) i++;
+    const left = daysLeft(p.deadline, today);
+    if (left == null || left < 0) continue;
+    const ready = addDays(today, i);
+    if (ready > p.deadline) late.push({ order_no: p.orderNo ? '#' + p.orderNo : '', client: p.client || '', due: p.deadline, ready_about: ready });
+    const at = Math.min(left, MAXD - 1), n = perCum[at] > 0 ? load / perCum[at] : Infinity;
+    if (n > need) need = n;
+    if (n > people + 1e-9 && (!needUntil || p.deadline > needUntil)) needUntil = p.deadline;
+    short = Math.max(short, load - capCum[at]);
+  }
+  let busy = 0;
+  for (let k = 0; k <= i && load > 0; k++) if (byWd[weekday(addDays(today, k))] > 0) busy++;
+  return {
+    carpenters: people, ...(cap?.present != null && source.startsWith('HazriPro') ? { at_work_per_day: cap.present } : {}), source,
+    work_days_left: r1(load), running_orders: q.length, busy_working_days: busy, busy_until: load > 0 ? addDays(today, i) : null,
+    on_hold: { orders: held.length, work_days: r1(held.reduce((a, p) => a + workLeft(p, w), 0)) },
+    will_miss_date: late,
+    ...(needUntil ? { to_meet_every_date: { carpenters_needed: Math.ceil(need - 1e-9), until: needUntil, or_outsource_work_days: Math.ceil(short - 1e-9) } } : {}),
+  };
+}
+
+export function dailySummary(projects, cutlists, today = todayIST(), work = null) {
   const running = projects.filter(SECTIONS.running);
   const row = p => orderRow(p, cutlists[p.id], today);
   const left = p => daysLeft(p.deadline, today);
@@ -195,5 +251,6 @@ export function dailySummary(projects, cutlists, today = todayIST()) {
     due_today: running.filter(p => left(p) === 0).map(row),
     due_this_week: running.filter(p => left(p) > 0 && left(p) <= 7).sort((a, b) => left(a) - left(b)).map(row),
     drawing_pending: projects.filter(needsDrawing).map(row),
+    ...(work ? { workshop_workload: work } : {}),
   };
 }

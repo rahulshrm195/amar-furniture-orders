@@ -7,10 +7,10 @@ import { z } from 'zod';
 import * as store from './lib/store.js';
 import {
   TYPES, STAGES, hasCutList, buildOrder, cleanItems, findOrder, searchOrders, orderRow, orderDetail, cutListDetail,
-  dailySummary, isArchived, todayIST,
+  dailySummary, workload, isArchived, todayIST,
 } from './lib/orders.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const STEP = { cut_only: '', lathe: 'lathe', cnc: 'cnc' };
 
@@ -52,11 +52,14 @@ const server = new McpServer({ name: 'amar-orders', version: VERSION }, {
 
 server.registerTool('daily_summary', {
   title: 'Daily summary',
-  description: 'Running orders per section, plus overdue orders, those due today and this week, and drawings still pending.',
+  description: 'Running orders per section, plus overdue orders, those due today and this week, drawings still pending, and the workshop ' +
+    'workload: how many working days the carpenters are busy, which orders will miss their date, and how many carpenters (or ' +
+    'outsourced carpenter-days) it takes to meet every date.',
   inputSchema: {},
 }, wrap(async () => {
-  const { projects, cutlists } = await store.loadAll();
-  return ok(dailySummary(projects, cutlists));
+  const [{ projects, cutlists }, settings, cap] = await Promise.all([store.loadAll(), store.loadSettings(), store.loadCapacity()]);
+  const today = todayIST();
+  return ok(dailySummary(projects, cutlists, today, workload(projects, settings, cap, today)));
 }));
 
 server.registerTool('list_orders', {

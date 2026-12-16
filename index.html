@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v4.13.1 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v4.14.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -135,6 +135,32 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .kpi.overdue{background:var(--red-soft);border-color:#EBC3BA}
 .kpi.overdue .kpi-lbl{color:#8C3A2C}
 .kpi.overdue .kpi-num{color:var(--red)}
+/* ── Workshop workload (v4.14.0): how long the carpenters are busy, from job sizes and HazriPro attendance ── */
+.wl-card{margin:0 16px 12px;padding:14px 16px 14px 20px;position:relative;overflow:hidden;background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--glass-radius);box-shadow:var(--glass-highlight),var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.wl-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--clay);box-shadow:var(--glow) var(--clay)}
+.wl-card.none{display:none}
+.wl-head{display:flex;align-items:center;gap:6px;color:var(--clay);flex-wrap:wrap}
+.wl-head .kpi-lbl{flex:1}
+.wl-asof{font-family:var(--mono);font-size:11px;color:var(--ink3)}
+.wl-main{font-family:var(--serif);font-weight:700;font-size:21px;line-height:1.25;margin:8px 0 4px}
+.wl-main small{font-family:var(--sans,inherit);font-weight:600;font-size:13px;color:var(--ink2)}
+.wl-sub{font-size:12.5px;color:var(--ink2);line-height:1.5}
+.wl-sub b{color:var(--ink)}
+.wl-line{font-size:13px;font-weight:700;margin-top:6px;line-height:1.45}
+.wl-line.bad{color:var(--red)} .wl-line.ok{color:var(--green)} .wl-line.warn{color:var(--amber)}
+.wl-card details{margin-top:6px}
+.wl-card summary{cursor:pointer;font-size:12.5px;font-weight:700;color:var(--red);list-style:revert}
+.wl-late{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;font-size:12.5px;padding:7px 0;border:0;border-bottom:1px solid var(--border);background:none;color:var(--ink);cursor:pointer;font-family:inherit}
+.wl-late:last-child{border-bottom:0}
+.wl-late span:last-child{font-family:var(--mono);color:var(--red);white-space:nowrap}
+.wl-set{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.wl-set label{font-size:11.5px;font-weight:700;color:var(--ink2);display:block;margin-bottom:3px;text-transform:none;letter-spacing:0}
+.wl-set input{width:100%}
+.wl-early{font-size:12.5px;color:var(--ink2);margin-top:6px;line-height:1.45}
+.wl-early b{color:var(--ink)}
+.wl-early button{border:0;background:none;color:var(--clay);font-weight:700;font-size:12.5px;cursor:pointer;padding:0 0 0 4px;font-family:inherit;text-decoration:underline}
+.m-wl{margin:0 0 4px;padding:10px 12px}
+.m-wl .wl-main{font-size:17px;margin:4px 0 2px}
 
 /* Docked KPI bar — appears under the header once the big cards scroll away */
 .kpi-dock{position:fixed;left:0;right:0;top:var(--tb-h,76px);z-index:90;display:flex;gap:8px;padding:8px 16px;overflow-x:auto;background:rgba(250,249,245,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);box-shadow:0 8px 14px -12px rgba(26,24,18,.4);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .15s,transform .15s}
@@ -356,6 +382,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .size-divider{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:4px 0 -4px}
 .size-divider::after{content:'';flex:1;border-top:1px dashed var(--border)}
 .size-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.wd-inp{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2);margin-left:4px}
+#f-workdays{width:84px}
 .size-opt{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer}
 .size-opt.sel{border-color:var(--clay);background:var(--clay-soft);color:var(--clay)}
 .size-opt:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
@@ -583,6 +611,7 @@ span.dlv{cursor:default}
   .tb-search{order:0;flex:1;max-width:440px;margin:0 32px}
   .tb-right{margin-left:0}
   .kpi-strip{padding:20px 28px 14px}
+  .wl-card{margin:0 28px 14px}
   .kpi{flex:1 0 auto}
   .kpi-dock{padding:8px 28px;gap:10px}
   .dk{flex:1 1 0;justify-content:center}
@@ -860,6 +889,7 @@ body::before{content:'';position:fixed;inset:-120px;z-index:-1;pointer-events:no
   .topbar{padding:10px 12px;gap:8px}
   .topbar .brand-sub{display:none}
   .tb-right>:not(.tb-m):not(.net-badge){display:none!important}
+  #wl-card{display:none}
   .tb-m,.tb-burger{display:flex}
   .net-badge{padding:0 11px;gap:4px}
   .net-badge .nb-t{display:none}                 /* phones: the cloud and the count only (the toast explains) */
@@ -911,7 +941,7 @@ html{touch-action:manipulation}
 
 /* No backdrop-filter support (older Android WebViews): solid translucent white instead */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .topbar,.kpi,.section-header,.modal,.kpi-dock{background:var(--glass-bg-fallback)}
+  .topbar,.kpi,.section-header,.modal,.kpi-dock,.wl-card{background:var(--glass-bg-fallback)}
   .order-card{background-color:var(--glass-bg-fallback)}
 }
 /* Reduced motion: no springs or slides */
@@ -1015,7 +1045,7 @@ html{touch-action:manipulation}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.13.1</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.14.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1084,6 +1114,9 @@ html{touch-action:manipulation}
     <div class="kpi kpi-link" role="button" tabindex="0" onclick="goKpi('drawing')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goKpi('drawing')}" style="--kc:#6E3F94"><div class="kpi-head"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 4.8 16.2 15.6 5.4a1.8 1.8 0 0 1 2.5 0l0.5 0.5a1.8 1.8 0 0 1 0 2.5L7.8 19.2 4 20Z"/></svg><span class="kpi-lbl">Drawing pending</span></div><div class="kpi-num" id="kpi-drawing">0</div></div>
     <div class="kpi kpi-link overdue" role="button" tabindex="0" onclick="goKpi('overdue')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goKpi('overdue')}" style="--kc:var(--red)"><div class="kpi-head"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 9.5v4.2"/><circle cx="12" cy="16.7" r="0.9" fill="currentColor" stroke="none"/></svg><span class="kpi-lbl">Overdue</span></div><div class="kpi-num" id="kpi-overdue">0</div></div>
   </div>
+
+  <!-- Workshop workload (admins) -->
+  <div class="wl-card none" id="wl-card" aria-live="polite"></div>
 
   <!-- Orders -->
   <div class="list-wrap"><div id="projects-list" class="card-grid"></div></div>
@@ -1157,7 +1190,7 @@ html{touch-action:manipulation}
           <div class="field ac-wrap"><label>Project / Client Name *</label><input type="text" id="f-client" placeholder="e.g. Sharma ji — Bedroom Set" autocomplete="off"><div class="ac-list" id="ac-list" role="listbox"></div></div>
           <div class="field"><label>Client Phone</label><input type="tel" id="f-phone" placeholder="9XXXXXXXXX"></div>
           <div class="field"><label>Order Date *</label><input type="date" id="f-date"></div>
-          <div class="field"><label>Deadline Date *</label><input type="date" id="f-deadline"></div>
+          <div class="field"><label>Deadline Date *</label><input type="date" id="f-deadline" oninput="updateEarliest()"><div class="wl-early" id="f-early"></div></div>
           <div class="field wide"><label>Project Description</label><input type="text" id="f-item" placeholder="Brief description of the work"></div>
           <div class="field"><label>Total Amount (₹)</label><input type="number" id="f-amount" placeholder="0"></div>
           <div class="field"><label>Advance Received (₹)</label><input type="number" id="f-advance" placeholder="0"></div>
@@ -1202,7 +1235,7 @@ html{touch-action:manipulation}
 
         <div class="field">
           <label>Job Size</label>
-          <div class="size-row" id="size-sel"><div tabindex="0" role="button" class="size-opt" data-s="s" onclick="selectSize('s')">Small</div><div tabindex="0" role="button" class="size-opt" data-s="m" onclick="selectSize('m')">Medium</div><div tabindex="0" role="button" class="size-opt" data-s="b" onclick="selectSize('b')">Big</div></div>
+          <div class="size-row" id="size-sel"><div tabindex="0" role="button" class="size-opt" data-s="s" onclick="selectSize('s')">Small</div><div tabindex="0" role="button" class="size-opt" data-s="m" onclick="selectSize('m')">Medium</div><div tabindex="0" role="button" class="size-opt" data-s="b" onclick="selectSize('b')">Big</div><label class="wd-inp">Work <input type="number" id="f-workdays" min="0" step="0.5" inputmode="decimal" oninput="updateEarliest()"> carpenter-days</label></div>
         </div>
 
         <div class="field">
@@ -1282,6 +1315,14 @@ html{touch-action:manipulation}
         <div class="on-hold-toggle-text"><strong>Copy items from cut list</strong><span>Show the link in the order form that replaces an order's items with its cut list</span></div>
       </div>
       <div class="toggle-switch"></div>
+    </div>
+    <div class="field" style="margin-top:18px">
+      <label>Workshop workload</label>
+      <div class="bot-hint">Carpenter-days of work for each job size (an order's own "Work" box wins), and how much is still left at each stage. The number of carpenters comes from HazriPro's attendance summary; the box below is used only when HazriPro has none.</div>
+      <div class="wl-set"><div><label for="wl-s">Small (days)</label><input type="number" id="wl-s" min="0" step="0.5" onchange="saveWorkSettings()"></div><div><label for="wl-m">Medium (days)</label><input type="number" id="wl-m" min="0" step="0.5" onchange="saveWorkSettings()"></div><div><label for="wl-b">Big (days)</label><input type="number" id="wl-b" min="0" step="0.5" onchange="saveWorkSettings()"></div></div>
+      <div class="wl-set"><div><label for="wl-p0">Order Taken (% left)</label><input type="number" id="wl-p0" min="0" max="100" onchange="saveWorkSettings()"></div><div><label for="wl-p1">In Progress (% left)</label><input type="number" id="wl-p1" min="0" max="100" onchange="saveWorkSettings()"></div><div><label for="wl-p2">Finishing (% left)</label><input type="number" id="wl-p2" min="0" max="100" onchange="saveWorkSettings()"></div></div>
+      <div class="wl-set"><div><label for="wl-people">Carpenters (no HazriPro)</label><input type="number" id="wl-people" min="0" step="1" onchange="saveWorkSettings()"></div></div>
+      <div class="bot-hint" id="wl-src"></div>
     </div>
     <div class="field" style="margin-top:18px">
       <label>Carpenters (workshop tablet)</label>
@@ -1592,6 +1633,7 @@ addEventListener('pageshow', e => {
 function startListening() {
   listenProjects();
   updateNetBadge();
+  if (window._isAdmin) fetchCapacity(true);   // HazriPro's attendance summary, for the workshop workload
   _onSnapshot(_doc(_db, 'settings', 'app'), snap => {
     window._settings = snap.exists() ? snap.data() : {};
     renderProjects();
@@ -1680,6 +1722,7 @@ async function saveProjectNow(openCut) {
     cncValue:   hasCutList(type) ? parseFloat(document.getElementById('f-cnc-val').value) || 0 : 0,
     advance:   parseFloat(document.getElementById('f-advance').value) || 0,
     items, status: window._editStatus ?? 0, carpenter: window._editCarpenter || '', size: window._editSize || 'm',
+    workDays:  parseFloat(document.getElementById('f-workdays').value) || 0,   // carpenter-days; 0 = the job size's days
     notes:     document.getElementById('f-notes').value.trim(),
     internalNotes: document.getElementById('f-internal').value.trim(),
     onHold:    window._editOnHold ?? false,
@@ -1790,7 +1833,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v4.13.1';
+const APP_VERSION = 'v4.14.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2050,6 +2093,7 @@ const IC = {
   check:   '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   logout:  '<path d="M10 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h4"/><path d="M14.5 8 19 12l-4.5 4M19 12H9.5"/>',
   user:    '<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6"/>',
+  users:   '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.7-3.3 3.1-5.2 6-5.2s5.3 1.9 6 5.2"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6"/><path d="M17.5 14.6c1.8.6 3 2.3 3.5 4.9"/>',
   wood:    '<rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/>',
   home:    '<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10.5V20h12v-9.5"/>',
   lathe:   '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1M18.5 18.5l-2.1-2.1M7.6 7.6 5.5 5.5"/>',
@@ -2165,6 +2209,7 @@ function daysLeft(deadline) {
 function toggleOnHold() {
   window._editOnHold = !window._editOnHold;
   document.getElementById('on-hold-toggle').classList.toggle('active', window._editOnHold);
+  updateEarliest();
 }
 function toggleCreateFolder() {
   window._editCreateFolder = !window._editCreateFolder;
@@ -2285,6 +2330,7 @@ function buildCard(p) {
   const isNew = isNewOrder(p);
   const newBadge = isNew ? `<span class="new-badge" title="Created ${newAgo(p)}">New</span>` : '';
   const botChip = p.bot && !isDelivered(p) ? `<div class="chip plain" title="Created by the AI assistant ${escHtml(p.bot)}">🤖 ${escHtml(p.bot)}</div>` : '';
+  const lateChip = window._wl?.lateIds.has(p.id) ? `<div class="chip due" title="With the work in hand it would be ready about ${fmtDay(window._wl.fin[p.id])}, after its date">${svgi('clock', 11, 2)} Late risk</div>` : '';
   const cpChip = p.carpenter && !isDelivered(p) ? `<div class="chip plain" title="Carpenter">${svgi('user', 11, 2)} ${escHtml(p.carpenter)}</div>` : '';
   const dlvN = (p.items || []).filter(it => it.deliveredAt).length;
   const dlvChip = dlvN && !isDelivered(p) ? `<div class="chip s4" title="Items delivered so far (tap the card to see which)">Part delivered · ${dlvN}/${p.items.length}</div>` : '';
@@ -2389,7 +2435,7 @@ function buildCard(p) {
       </div>
       <div class="oc-days"><div class="oc-days-n">${daysText}</div><div class="oc-days-l">${daysLbl}</div></div>
     </div>
-    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${botChip}${cpChip}${dlvChip}${holdChip}${folderChip}${archChip}</div>
+    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${lateChip}${botChip}${cpChip}${dlvChip}${holdChip}${folderChip}${archChip}</div>
     <div class="oc-chips"><div class="chip plain">Due ${date}</div>${cutChip}${money}</div>
     <div class="note-block">
       <div class="note-row" onclick="toggleNoteBox(this)">${svgi('note', 13)}<div class="note-text ${latest ? 'has' : ''}">${latest || T('noActivity')}</div></div>
@@ -2811,7 +2857,7 @@ function openDrawer() {
   const kpis = [...document.querySelectorAll('.kpi-strip .kpi')].map((k, i) =>
     `<button class="m-kpi ${k.classList.contains('dim') ? 'dim' : ''} ${k.classList.contains('overdue') ? 'overdue' : ''}" style="--kc:${k.style.getPropertyValue('--kc')}" onclick="menuKpi(${i})">${k.querySelector('.kpi-head svg')?.outerHTML || ''}<span>${escHtml(k.querySelector('.kpi-lbl')?.textContent || '')}</span><b>${escHtml(k.querySelector('.kpi-num')?.textContent || '')}</b></button>`).join('');
   const seg = (on, fn, label) => `<button class="${on ? 'on' : ''}" onclick="${fn}">${label}</button>`;
-  const extra = `<div class="m-sec">Summary</div><div class="m-kpis">${kpis}</div>
+  const extra = (window._isAdmin ? `<div class="wl-card m-wl">${wlHtml(true)}</div>` : '') + `<div class="m-sec">Summary</div><div class="m-kpis">${kpis}</div>
     <div class="m-sec">View</div><div class="m-seg">${seg(window._viewMode !== 'board', "menuSet(() => setViewMode('list'))", 'List')}${seg(window._viewMode === 'board', "menuSet(() => setViewMode('board'))", 'Board')}</div>
     <div class="m-sec">Sort</div><div class="m-seg">${Object.entries(SORT_LABELS).map(([m, l]) => seg(window._sortMode === m, `menuSet(() => setSortMode('${m}'))`, l)).join('')}</div>
     <div class="m-sec">Appearance</div><div class="m-seg theme-seg">${themeButtons()}</div>
@@ -2927,8 +2973,160 @@ function updateKpiStrip() {
   });
   const od = document.getElementById('m-overdue');   // phone header badge
   if (od) { document.getElementById('m-overdue-n').textContent = vals['kpi-overdue']; od.classList.toggle('none', !vals['kpi-overdue']); }
+  window._wl = window._isAdmin ? workloadPlan() : null;   // workshop workload: the card, and the Late risk chips
+  renderWorkload();
   syncDock();
   if (window._reportsOpen) renderReports();
+}
+
+// ── Workshop workload (v4.14.0) ──
+// Work is counted in carpenter-days: an order's own "Work" box, else its job size's days (Settings), times the share
+// still left at its stage (Ready and later: none). The shop's capacity per weekday comes from HazriPro's attendance
+// summary (carpenters at work on each weekday over the last 28 days, so Wednesday's half day and absences count);
+// without it, the carpenters number in Settings (Wednesday half). On-hold orders are counted apart until resumed.
+const WL_DEF = { s: 2, m: 6, b: 15, p0: 100, p1: 60, p2: 20, people: 0 };
+function wlSet() {
+  const w = window._settings?.workload || {}, o = {};
+  for (const k in WL_DEF) { const v = parseFloat(w[k]); o[k] = isFinite(v) && v >= 0 ? v : WL_DEF[k]; }
+  return o;
+}
+const workTotal = (p, w = wlSet()) => +p.workDays > 0 ? +p.workDays : w[jobSize(p)];
+const workLeft = (p, w = wlSet()) => { const st = p.status ?? 0; return st >= 3 ? 0 : workTotal(p, w) * w['p' + st] / 100; };
+const WDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const wlDay = d => WDAYS[d.getDay()] + ' ' + fmtDay(d);
+const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const nDays = n => { const r = Math.round(n * 10) / 10; return r + (r === 1 ? ' day' : ' days'); };
+
+// HazriPro's summary: a public, counts-only document (no names), read without signing in and kept on the device.
+const CAP_URL = 'https://firestore.googleapis.com/v1/projects/attendpro-amar/databases/(default)/documents/orgs/amar/public/capacity';
+function loadCap() { try { return JSON.parse(localStorage.getItem('af-capacity')) || null; } catch { return null; } }
+const fsVal = v => !v ? null : 'integerValue' in v ? +v.integerValue : 'doubleValue' in v ? +v.doubleValue : 'stringValue' in v ? v.stringValue
+  : 'timestampValue' in v ? v.timestampValue : 'arrayValue' in v ? (v.arrayValue.values || []).map(fsVal) : null;
+let _capAt = 0;
+async function fetchCapacity(force) {
+  if (!navigator.onLine || (!force && Date.now() - _capAt < 30 * 60e3)) return;   // at most every 30 minutes
+  _capAt = Date.now();
+  try {
+    const r = await fetch(CAP_URL, { cache: 'no-store' });
+    if (r.status === 404) { try { localStorage.removeItem('af-capacity'); } catch {} renderProjects(); return; }   // sharing switched off
+    if (!r.ok) return;
+    const f = (await r.json()).fields || {}, c = {};
+    for (const k in f) c[k] = fsVal(f[k]);
+    const old = localStorage.getItem('af-capacity');
+    try { localStorage.setItem('af-capacity', JSON.stringify(c)); } catch {}
+    if (old !== JSON.stringify(c)) renderProjects();
+  } catch {}
+}
+addEventListener('online', () => fetchCapacity(true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && window._isAdmin) fetchCapacity(); });
+
+// Carpenter-days the shop gets on each weekday (Sun … Sat), with where the number came from
+function capInfo() {
+  const c = loadCap(), w = wlSet();
+  if (c && c.people > 0 && Array.isArray(c.byWeekday) && c.byWeekday.some(v => v > 0))
+    return { src: 'hazri', people: c.people, present: c.present, byWd: c.byWeekday.map(v => +v || 0), asOf: c.to || '' };
+  if (w.people > 0) return { src: 'settings', people: w.people, present: w.people, byWd: WDAYS.map((_, d) => d === 3 ? w.people / 2 : w.people) };
+  return null;
+}
+
+// The plan: the shop works through the running orders by due date (then priority). extra = a new order, at the back.
+function workloadPlan(extra) {
+  const cap = capInfo(); if (!cap) return null;
+  const w = wlSet();
+  const all = (window._projects || []).filter(p => !isArchived(p) && !isDelivered(p));
+  const held = all.filter(p => p.onHold && workLeft(p, w) > 0);
+  const dl = p => p.deadline || '9999';
+  const q = all.filter(p => !p.onHold && workLeft(p, w) > 0)
+    .sort((a, b) => dl(a) < dl(b) ? -1 : dl(a) > dl(b) ? 1 : (a.rank ?? 0) - (b.rank ?? 0));
+  if (extra) q.push(extra);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = i => new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+  const MAXD = 1500, capCum = [], perCum = [];   // carpenter-days the shop / one carpenter has from today to day i
+  for (let i = 0, c = 0, pc = 0; i < MAXD; i++) {
+    const v = cap.byWd[day(i).getDay()];
+    capCum.push(c += v); perCum.push(pc += v / cap.people);
+  }
+  const fin = {}, late = [];
+  let load = 0, i = 0, need = 0, needUntil = null, short = 0;
+  q.forEach(p => {
+    load += workLeft(p, w);
+    while (i < MAXD - 1 && capCum[i] < load - 1e-9) i++;
+    const done = day(i);
+    if (p === extra) return void (fin._extra = done);
+    fin[p.id] = done;
+    if (!p.deadline) return;
+    const di = daysLeft(p.deadline);
+    if (di < 0) return;                                    // already overdue: shown as Overdue
+    if (isoDay(done) > p.deadline) late.push({ p, done });
+    const at = Math.min(di, MAXD - 1);                     // carpenters needed to have everything up to here done by its date
+    const n = perCum[at] > 0 ? load / perCum[at] : Infinity;
+    if (n > need) need = n;
+    if (n > cap.people + 1e-9 && (!needUntil || p.deadline > needUntil)) needUntil = p.deadline;
+    short = Math.max(short, load - capCum[at]);
+  });
+  const total = load - (extra ? workLeft(extra, w) : 0);
+  let lastI = 0;                                           // the day the running orders are all done
+  while (lastI < MAXD - 1 && capCum[lastI] < total - 1e-9) lastI++;
+  let busy = 0;
+  for (let k = 0; k <= lastI && total > 0; k++) if (cap.byWd[day(k).getDay()] > 0) busy++;
+  return { cap, total, busy, until: total > 0 ? day(lastI) : null, fin, late, lateIds: new Set(late.map(x => x.p.id)),
+    held: held.length, heldDays: held.reduce((a, p) => a + workLeft(p, w), 0), running: q.length - (extra ? 1 : 0),
+    need: Math.ceil(need - 1e-9), needUntil, short: Math.ceil(short - 1e-9),
+    overdue: all.filter(p => !p.onHold && p.deadline && daysLeft(p.deadline) < 0 && workLeft(p, w) > 0).length };
+}
+
+// The card under the KPI tiles (computers) and in the phone menu
+function wlHtml(small) {
+  const head = (asOf) => `<div class="wl-head">${svgi('users', 14, 1.9)}<span class="kpi-lbl">Workshop workload</span>${asOf ? `<span class="wl-asof">${asOf}</span>` : ''}</div>`;
+  const P = window._wl;
+  if (!P) return head('') + `<div class="wl-sub" style="margin-top:6px">Switch on <b>Workload sharing</b> in HazriPro (Settings), or set the number of carpenters in Settings → Workshop workload.</div>`;
+  const c = P.cap;
+  const asOf = c.src === 'hazri' ? (c.asOf ? 'as of ' + fmtDay(new Date(c.asOf + 'T12:00:00')) : '') : 'from Settings';
+  const age = c.src === 'hazri' && c.asOf ? -daysLeft(c.asOf) : 0;
+  const main = P.total > 0 ? `Busy ${P.busy} working ${P.busy === 1 ? 'day' : 'days'} <small>· until ${wlDay(P.until)}</small>` : 'No work waiting';
+  const pres = c.src === 'hazri' ? ` · about ${Math.round(c.present * 10) / 10} at work a day` : '';
+  let h = head(asOf) + `<div class="wl-main">${main}</div>
+    <div class="wl-sub"><b>${c.people}</b> carpenters${pres} · <b>${nDays(P.total)}</b> of work in ${P.running} ${P.running === 1 ? 'order' : 'orders'}${P.held ? ` · <b>+${nDays(P.heldDays)}</b> on hold (${P.held})` : ''}</div>`;
+  if (age > 7) h += `<div class="wl-line warn">The attendance summary is ${age} days old: open HazriPro to refresh it.</div>`;
+  if (P.late.length) {
+    const rows = P.late.map(x => `<button class="wl-late" onclick="${small ? 'closeDrawer();' : ''}jumpToCard('${x.p.id}')"><span>${x.p.orderNo ? '#' + x.p.orderNo + ' ' : ''}${escHtml(x.p.client || '')}</span><span>ready ~${fmtDay(x.done)} · due ${fmtDay(new Date(x.p.deadline + 'T12:00:00'))}</span></button>`).join('');
+    h += `<details><summary>${P.late.length} ${P.late.length === 1 ? 'order' : 'orders'} will miss ${P.late.length === 1 ? 'its' : 'their'} date</summary>${rows}</details>`;
+  } else if (P.total > 0) h += `<div class="wl-line ok">Every order can be ready by its date${P.overdue ? ` (${P.overdue} already overdue)` : ''}</div>`;
+  if (P.need > c.people && P.needUntil)
+    h += `<div class="wl-line bad">To meet every date you need ${P.need} carpenters until ${fmtDay(new Date(P.needUntil + 'T12:00:00'))} (you have ${c.people}), or outsource about ${nDays(P.short)} of work.</div>`;
+  return h;
+}
+function renderWorkload() {
+  const el = document.getElementById('wl-card'); if (!el) return;
+  el.classList.toggle('none', !window._isAdmin);
+  if (window._isAdmin) el.innerHTML = wlHtml(false);
+}
+
+// Order form (new orders): the earliest date the shop can have it ready, after the work already in hand
+function updateEarliest() {
+  const el = document.getElementById('f-early'); if (!el) return;
+  if (window._editId || window._editOnHold || !window._isAdmin) { el.innerHTML = ''; return; }
+  const P = workloadPlan({ id: '_new', status: window._editStatus ?? 0, size: window._editSize || 'm', workDays: parseFloat(document.getElementById('f-workdays')?.value) || 0 });
+  if (!P || !P.fin._extra) { el.innerHTML = ''; return; }
+  const d = P.fin._extra, iso = isoDay(d), set = document.getElementById('f-deadline').value;
+  el.innerHTML = `Earliest realistic: <b>${wlDay(d)}</b>` + (set === iso ? '' : `<button type="button" onclick="useEarliest('${iso}')">Use</button>`)
+    + (set && set < iso ? `<div style="color:var(--red);font-weight:700">The date set is earlier than that.</div>` : '');
+}
+function useEarliest(iso) { document.getElementById('f-deadline').value = iso; updateEarliest(); }
+
+// Settings → Workshop workload
+function saveWorkSettings() {
+  const o = {};
+  for (const k in WL_DEF) { const v = parseFloat(document.getElementById('wl-' + k)?.value); o[k] = isFinite(v) && v >= 0 ? (k[0] === 'p' ? Math.min(v, 100) : v) : WL_DEF[k]; }
+  fsDone(_setDoc(_doc(_db, 'settings', 'app'), { workload: o }, { merge: true }), 'Workload settings saved');
+}
+function fillWorkSettings() {
+  const w = wlSet();
+  for (const k in WL_DEF) { const el = document.getElementById('wl-' + k); if (el && document.activeElement !== el) el.value = k === 'people' && !w[k] ? '' : w[k]; }
+  const src = document.getElementById('wl-src'), c = capInfo();
+  if (src) src.textContent = c?.src === 'hazri' ? `Carpenters from HazriPro: ${c.people}${c.asOf ? ' (as of ' + fmtDay(new Date(c.asOf + 'T12:00:00')) + ')' : ''}. Mon–Sun at work: ${c.byWd.map((v, d) => WDAYS[d] + ' ' + (Math.round(v * 10) / 10)).slice(1).concat(['Sun ' + (Math.round(c.byWd[0] * 10) / 10)]).join(', ')}.`
+    : c ? 'HazriPro shares no attendance summary yet, so the number above is used (Wednesday counts as half a day).'
+    : 'HazriPro shares no attendance summary yet: set the number of carpenters above, or switch on Workload sharing in HazriPro.';
 }
 
 // ── Docked KPI bar (stays visible under the header while scrolling) ──
@@ -3723,10 +3921,12 @@ function openAddModal() {
   document.getElementById('f-drive-field').style.display = 'none';
   document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
   document.getElementById('f-deadline').value = '';
+  document.getElementById('f-workdays').value = '';
   document.getElementById('items-edit-list').innerHTML = '';
   document.getElementById('items-from-cut').style.display = 'none';
   selectType('woodwork');
   renderStatusSel('status-selector-opts', 0, false);
+  updateEarliest();
   openModal('project-modal');
 }
 
@@ -3740,6 +3940,8 @@ function openEditModal(id) {
   document.getElementById('archive-btn').style.display = p.archived ? 'none' : 'flex';
   document.getElementById('f-client').value            = p.client || '';
   document.getElementById('f-phone').value             = p.phone || '';
+  document.getElementById('f-workdays').value          = +p.workDays > 0 ? p.workDays : '';
+  updateEarliest();
   document.getElementById('f-item').value              = p.item || '';
   document.getElementById('f-date').value              = p.orderDate || '';
   document.getElementById('f-deadline').value          = p.deadline || '';
@@ -3822,9 +4024,12 @@ function selectType(type) {
 function selectSize(v) {
   window._editSize = v;
   document.querySelectorAll('#size-sel .size-opt').forEach(el => el.classList.toggle('sel', el.dataset.s === v));
+  const wd = document.getElementById('f-workdays'); if (wd) wd.placeholder = wlSet()[v];   // the size's days, unless typed
+  updateEarliest();
 }
 function selectFormSt(v) {
   window._editStatus = v;
+  updateEarliest();
   renderStatusSel('status-selector-opts', v, false);
   document.querySelector(`#status-selector-opts .status-opt[data-v="${v}"]`)?.focus();
 }
@@ -4377,6 +4582,7 @@ window.closeSettingsModal = function() { document.getElementById('settings-modal
 function updateSettingsModalUI() {
   document.getElementById('drive-automation-toggle')?.classList.toggle('active', isDriveAutomationOn());
   document.getElementById('copyback-toggle')?.classList.toggle('active', isCopyBackOn());
+  fillWorkSettings();
   const cp = document.getElementById('cp-list');
   if (cp) cp.innerHTML = (window._carpenters || []).map((n, i) =>
     `<span class="cp-chip">${escHtml(n)}<button aria-label="Remove ${escHtml(n)}" onclick="removeCarpenter(${i})">${svgi('close', 11, 2)}</button></span>`).join('');
