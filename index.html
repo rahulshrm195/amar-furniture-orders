@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.0.4 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.0.5 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -979,9 +979,9 @@ body.ph:not(.rp-on){overflow:hidden}
 body.ph #app>:not(#ph):not(#reports-view){display:none!important}
 body.ph.rp-on #ph{display:none}
 body.ph #reports-view{padding-top:env(safe-area-inset-top)}
-body.ph #ph{display:block;position:fixed;inset:0;z-index:50}
+body.ph #ph{display:block;position:fixed;inset:0;bottom:calc(-1 * var(--ph-gap,0px));z-index:50}
 body.ph .pv-page{display:flex}
-.pv{position:fixed;inset:0;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+.pv{position:fixed;inset:0;bottom:calc(-1 * var(--ph-gap,0px));display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
 .pv input,.pv textarea{-webkit-user-select:text;user-select:text}
 .pv-page{z-index:400;background:var(--ivory);transform:translateX(105%);transition:transform .34s cubic-bezier(.2,.8,.2,1);box-shadow:-10px 0 30px rgba(0,0,0,.08)}
 .pv-page.open{transform:none}.pv-page.drag{transition:none}
@@ -1043,12 +1043,12 @@ body.ph .pv-page{display:flex}
 .ph-ptr{height:0;display:grid;place-items:center;overflow:hidden;transition:height .25s}.ph-ptr.drag{transition:none}
 .ph-spin{width:22px;height:22px;border-radius:11px;border:2.5px solid var(--border);border-top-color:var(--clay)}
 .ph-ptr.go .ph-spin{animation:phsp .7s linear infinite}@keyframes phsp{to{transform:rotate(360deg)}}
-.ph-fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:18px;border:0;display:grid;place-items:center;
+.ph-fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom) - var(--ph-gap,0px));z-index:60;width:58px;height:58px;border-radius:18px;border:0;display:grid;place-items:center;
   background:var(--btn-dark);color:#fff;box-shadow:var(--btn-gloss),0 10px 24px -6px rgba(0,0,0,.45);transition:bottom .3s cubic-bezier(.2,.8,.2,1),transform .15s}
 .ph-fab svg{width:28px;height:28px}
-.ph-tabs{position:fixed;left:0;right:0;bottom:0;z-index:61;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+.ph-tabs{position:fixed;left:0;right:0;bottom:calc(-1 * var(--ph-gap,0px));z-index:61;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
   background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-top:1px solid var(--glass-header-line);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
-#ph.hide-tabs .ph-tabs{transform:translateY(100%)}#ph.hide-tabs .ph-fab{bottom:calc(20px + env(safe-area-inset-bottom))}
+#ph.hide-tabs .ph-tabs{transform:translateY(100%)}#ph.hide-tabs .ph-fab{bottom:calc(20px + env(safe-area-inset-bottom) - var(--ph-gap,0px))}
 .ph-tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink3)}
 .ph-tab.on{color:var(--clay)}
 .ph-tab .pill{width:58px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .2s}.ph-tab .pill svg{width:24px;height:24px}
@@ -1102,9 +1102,9 @@ body.ph .pv-page{display:flex}
 .ph-send{width:44px;height:44px;border-radius:22px;border:0;background:var(--btn-dark);color:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--btn-gloss)}
 .ph-send svg{width:20px;height:20px}
 /* sheet and snackbar */
-#ph-sheet-bg{position:fixed;inset:0;z-index:480;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s}
+#ph-sheet-bg{position:fixed;inset:0;bottom:calc(-1 * var(--ph-gap,0px));z-index:480;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s}
 #ph-sheet-bg.open{opacity:1;pointer-events:auto}
-#ph-sheet{position:fixed;left:0;right:0;bottom:0;z-index:481;max-height:85dvh;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
+#ph-sheet{position:fixed;left:0;right:0;bottom:calc(-1 * var(--ph-gap,0px));z-index:481;max-height:85dvh;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
   background:var(--glass-bg-modal);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:0 -10px 30px rgba(0,0,0,.12);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 #ph-sheet.open{transform:none}#ph-sheet.drag{transition:none}
 body.ph #ph-sheet,body.ph #ph-sheet-bg,body.ph #ph-snack{display:block}
@@ -1113,12 +1113,13 @@ body.ph #ph-sheet,body.ph #ph-sheet-bg,body.ph #ph-snack{display:block}
 #ph-sheet h3{margin:0 0 2px;font-size:18px}#ph-sheet p{margin:0 0 10px;color:var(--ink2);font-size:14px}
 #ph-sheet .ph-mrow{background:none;padding:14px 4px}
 #ph-sheet .ph-btns{display:flex;gap:10px;margin-top:12px}#ph-sheet .ph-btns .btn{flex:1}
-#ph-snack{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:470;display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;
+#ph-snack{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom) - var(--ph-gap,0px));z-index:470;display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;
   background:#2A2520;color:#F7F2EA;font-size:15px;font-weight:550;opacity:0;transform:translateY(30px);pointer-events:none;transition:.25s cubic-bezier(.2,.8,.2,1)}
 #ph-snack.on{opacity:1;transform:none;pointer-events:auto}
 #ph-snack span{flex:1}#ph-snack button{border:0;background:none;color:#F5B38A;font-weight:750;font-size:15px;padding:8px 10px}
-body.ph #ph.hide-tabs~#ph-snack,body.ph.pg-on #ph-snack{bottom:calc(72px + env(safe-area-inset-bottom))}
-body.ph .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+body.ph #ph.hide-tabs~#ph-snack,body.ph.pg-on #ph-snack{bottom:calc(72px + env(safe-area-inset-bottom) - var(--ph-gap,0px))}
+body.ph .toast{bottom:calc(150px + env(safe-area-inset-bottom) - var(--ph-gap,0px))}
+body.ph .modal-backdrop{bottom:calc(-1 * var(--ph-gap,0px))}
 /* press feedback */
 body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-mrow,.ph-tick,.ph-sbtn,.btn,.size-opt,.type-opt,.status-opt):active{transform:scale(.95)}
 body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-tick,.ph-sbtn){transition:transform .15s var(--spring)}
@@ -1127,7 +1128,7 @@ body.ph .ph-bar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-
   background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--glass-header-line)}
 .ph-bar b{flex:1}
 .ph-save{height:40px;padding:0 20px;border-radius:20px;border:0;background:var(--btn-dark);color:#fff;font-weight:650;font-size:15px;box-shadow:var(--btn-gloss)}
-body.ph :is(#project-modal,#cut-modal) .modal{max-width:none;width:100%;height:100dvh;max-height:none;border-radius:0;padding:0 16px calc(var(--kb,0px) + 40px);border:0;transform:none;scroll-padding-top:80px}
+body.ph :is(#project-modal,#cut-modal) .modal{max-width:none;width:100%;height:calc(100dvh + var(--ph-gap,0px));max-height:none;border-radius:0;padding:0 16px calc(var(--kb,0px) + 40px);border:0;transform:none;scroll-padding-top:80px}
 body.ph :is(#project-modal,#cut-modal) .modal-handle{display:none}
 body.ph :is(#project-modal,#cut-modal) .modal-title{font-size:28px;font-weight:750;margin:10px 0 12px;letter-spacing:-.01em}
 body.ph :is(#project-modal,#cut-modal).modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1239,7 +1240,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.4</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.5</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2053,7 +2054,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.0.4';
+const APP_VERSION = 'v5.0.5';
 
 // -- LANGUAGE --
 const LANG = {
@@ -4970,6 +4971,14 @@ const phDue = p => { if (!p.deadline || isDelivered(p)) return ''; const d = day
 const phName = s => { s = String(s || '\u2014'); return /[a-z]/.test(s) || !/[A-Z]{3}/.test(s) ? s : s.toLowerCase().replace(/(^|[\s.(\-\/&])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); };
 const phDrawState = p => p.drawingNA ? 'na' : p.drawingDone ? 'done' : 'pending';
 
+// iPhone home-screen app drawn behind the status bar: iOS reports the page as shorter by the status bar's height,
+// so what is pinned to the bottom would float up with an empty strip under it. Measure that gap and move the
+// bottom parts down by it (--ph-gap; 0 everywhere else, and in landscape).
+function phGap() {
+  const g = navigator.standalone && matchMedia('(orientation:portrait)').matches ? Math.round(screen.height - innerHeight) : 0;
+  document.documentElement.style.setProperty('--ph-gap', (g > 0 && g < 120 ? g : 0) + 'px');
+}
+phGap(); addEventListener('resize', phGap); addEventListener('orientationchange', () => setTimeout(phGap, 300));
 function phSetMode() {
   const on = matchMedia(PHONE).matches;
   if (on === isPh()) return;
