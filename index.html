@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.0.3 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.0.4 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1028,9 +1028,9 @@ body.ph .pv-page{display:flex}
 .ph-row.drag{transition:none}.ph-row.press{background:var(--ivory)}
 .ph-av{width:42px;height:42px;border-radius:21px;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
 .ph-rm{flex:1;display:block;overflow:hidden}
-.ph-rt{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ph-rt{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden}   /* like the chips (v5.0.4) */
 .ph-rt>span:first-child{overflow:hidden;text-overflow:ellipsis}
-.ph-rs{display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-rs{display:block;font-size:13.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph-dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:5px;vertical-align:1px}
 .ph-rr{flex:none;text-align:right;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 .ph-rr b{font-size:15px;color:var(--ink);font-family:var(--mono)}.ph-rr .od{color:var(--red)}
@@ -1239,7 +1239,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.3</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.4</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2053,7 +2053,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.0.3';
+const APP_VERSION = 'v5.0.4';
 
 // -- LANGUAGE --
 const LANG = {
@@ -4966,6 +4966,8 @@ const phP = id => (window._projects || []).find(x => x.id === id);
 const phSec = p => sectionOf(p) || SECTIONS[0];
 const phInitials = s => String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const phDue = p => { if (!p.deadline || isDelivered(p)) return ''; const d = daysLeft(p.deadline); return d < 0 ? `<b class="od">${-d}d</b>late` : d === 0 ? '<b>Today</b>' : `<b>${d}d</b>`; };
+// Names typed all in capitals show in normal case on the phone (screen only; what is saved is unchanged)
+const phName = s => { s = String(s || '\u2014'); return /[a-z]/.test(s) || !/[A-Z]{3}/.test(s) ? s : s.toLowerCase().replace(/(^|[\s.(\-\/&])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); };
 const phDrawState = p => p.drawingNA ? 'na' : p.drawingDone ? 'done' : 'pending';
 
 function phSetMode() {
@@ -5055,7 +5057,7 @@ function phRowMenu(id) {
     rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openEditModal('${id}')">${phI('edit')}<span>Edit order</span></button>`);
     rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phSetHold('${id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>`);
   }
-  phOpenSheet(`<h3>${escHtml(p.client)}</h3><p>#${p.orderNo || '—'} \u00B7 ${PH_STAGES[Math.min(st, 4)]}${p.deadline && !isDelivered(p) ? ' \u00B7 due ' + fmtFull(p.deadline) : ''}</p>${rows.join('') || '<p>Nothing to do here.</p>'}`);
+  phOpenSheet(`<h3>${escHtml(phName(p.client))}</h3><p>#${p.orderNo || '—'} \u00B7 ${PH_STAGES[Math.min(st, 4)]}${p.deadline && !isDelivered(p) ? ' \u00B7 due ' + fmtFull(p.deadline) : ''}</p>${rows.join('') || '<p>Nothing to do here.</p>'}`);
 }
 
 // ── Rows: tap opens the order, swipe right = drawing, swipe left = next stage, hold = menu ──
@@ -5067,7 +5069,7 @@ function phRow(p) {
   const sub = p.onHold ? 'On hold' : PH_STAGES[st];
   return `<div class="ph-sw" data-id="${p.id}"><div class="ph-swbg"></div><button class="ph-row" type="button">
     <span class="ph-av" style="background:${sec.color}">${escHtml(phInitials(p.client))}</span>
-    <span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span>${tags}</span>
+    <span class="ph-rm"><span class="ph-rt"><span>${escHtml(phName(p.client))}</span>${tags}</span>
       <span class="ph-rs"><span class="ph-dot" style="background:${p.onHold ? '#9C7A1E' : PH_STAGE_C[st]}"></span>${sub} \u00B7 #${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
     <span class="ph-rr">${phDue(p)}${flags ? `<i>${flags}</i>` : ''}</span></button></div>`;
 }
@@ -5194,7 +5196,7 @@ function phHomeHtml() {
     const ds = all.filter(p => drawingRelevant(p) && !p.drawingNA);
     const pend = sortByDeadline(ds.filter(p => !p.drawingDone)), done = sortByDeadline(ds.filter(p => p.drawingDone));
     const row = p => `<div class="ph-row">${phCanDraw() ? `<button class="ph-tick ${p.drawingDone ? 'on' : ''}" aria-label="${p.drawingDone ? 'Mark drawing pending' : 'Drawing done'}" onclick="phToggleDrawing('${p.id}')">${phI('check', 16)}</button>` : ''}
-      <span class="ph-rm" onclick="phOpenOrder('${p.id}')"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span>${isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : ''}</span><span class="ph-rs">#${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
+      <span class="ph-rm" onclick="phOpenOrder('${p.id}')"><span class="ph-rt"><span>${escHtml(phName(p.client))}</span>${isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : ''}</span><span class="ph-rs">#${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
       <span class="ph-rr" onclick="phOpenOrder('${p.id}')">${phDue(p)}</span></div>`;
     return phHomeTop('Drawings') + `<div class="pv-scroll">${phTitle('Drawings', net)}
       <div class="ph-sec"><span>To draw</span><span>${pend.length}</span></div><div class="ph-list">${pend.map(row).join('') || '<div class="ph-empty">All drawings are done \u2713</div>'}</div>
@@ -5209,7 +5211,7 @@ function phHomeHtml() {
     return phHomeTop('Workshop') + `<div class="pv-scroll">${phTitle('Workshop', net)}
       ${window._isAdmin ? `<div class="ph-card wl-card m-wl" style="display:block">${wlHtml(true)}</div>` : ''}
       <div class="ph-sec"><span>Cut lists</span><span>${cuts.length}</span></div>
-      <div class="ph-list">${cuts.map(({ p, n, d }) => `<button class="ph-row" onclick="phOpenOrder('${p.id}')"><span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client)}</span></span>
+      <div class="ph-list">${cuts.map(({ p, n, d }) => `<button class="ph-row" onclick="phOpenOrder('${p.id}')"><span class="ph-rm"><span class="ph-rt"><span>${escHtml(phName(p.client))}</span></span>
         <span class="ph-rs">#${p.orderNo || '—'} \u00B7 Cut ${d} of ${n} Nos</span><span class="ph-prog"><i style="width:${n ? d / n * 100 : 0}%"></i></span></span></button>`).join('') || '<div class="ph-empty">No cut lists running</div>'}</div>
       ${window._isAdmin ? `<div class="ph-sec"><span></span></div><div class="ph-list"><button class="ph-mrow" onclick="_leaveTo('/cut/')">${phI('saw')}<span>Open the workshop tablet page</span></button></div>` : ''}</div>`;
   }
@@ -5254,7 +5256,7 @@ function phSearchHtml(q) {
   const ql = q.trim().toLowerCase(), all = (window._projects || []);
   const res = ql ? all.filter(p => [p.client, p.item, p.phone, p.orderNo, p.notes, ...(p.items || []).map(i => i.name)].join(' ').toLowerCase().includes(ql.replace(/^#/, '')))
     .sort((a, b) => (isDelivered(a) || isArchived(a)) - (isDelivered(b) || isArchived(b)) || (b.orderNo || 0) - (a.orderNo || 0)).slice(0, 60) : [];
-  const r = p => `<button class="ph-row" onclick="phPickResult('${p.id}')"><span class="ph-av" style="background:${phSec(p).color}">${escHtml(phInitials(p.client))}</span><span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span></span>
+  const r = p => `<button class="ph-row" onclick="phPickResult('${p.id}')"><span class="ph-av" style="background:${phSec(p).color}">${escHtml(phInitials(p.client))}</span><span class="ph-rm"><span class="ph-rt"><span>${escHtml(phName(p.client))}</span></span>
     <span class="ph-rs">#${p.orderNo || '—'} \u00B7 ${p.archived ? 'Archived' : p.onHold ? 'On hold' : PH_STAGES[Math.min(p.status ?? 0, 4)]}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span></button>`;
   if (ql) return `<div class="ph-sec"><span>${res.length} found</span></div><div class="ph-list">${res.map(r).join('') || '<div class="ph-empty">Nothing matches</div>'}</div>`;
   const seen = window._ph.seen.map(phP).filter(Boolean);
@@ -5343,7 +5345,7 @@ function phRenderOrder(fresh) {
     + `<div class="pv-scroll" style="padding-bottom:calc(90px + env(safe-area-inset-bottom))">
       <div class="ph-hero"><div style="display:flex;gap:12px;align-items:center"><span class="ph-av" style="background:${sec.color};view-transition-name:ph-av">${escHtml(phInitials(p.client))}</span>
         <div style="min-width:0"><small>#${p.orderNo || '—'} \u00B7 ${escHtml(typeLabelOf(p))}${jobSize(p) === 'b' ? ' \u00B7 Big job' : ''}</small></div></div>
-        <h1>${escHtml(p.client || '—')}</h1>${p.item ? `<p>${escHtml(p.item)}</p>` : ''}${tags ? `<div class="tags">${tags}</div>` : ''}</div>
+        <h1>${escHtml(phName(p.client))}</h1>${p.item ? `<p>${escHtml(p.item)}</p>` : ''}${tags ? `<div class="tags">${tags}</div>` : ''}</div>
       <div class="ph-steps">${steps}</div>${cps}${acts}${facts}${money}${items}${specs}${internal}
       <div class="ph-sec"><span>Notes</span></div><div class="ph-blk"><div class="tl">${timelineHtml(logOf(p))}</div></div>
       ${admin ? `<div style="margin:14px 16px 0"><button class="btn btn-ghost" style="width:100%" onclick="openEditModal('${p.id}')">Edit order</button></div>` : ''}</div>
@@ -5365,7 +5367,7 @@ function phAddNote(e) {
 function phOrderMenu() {
   const p = phP(window._ph.order); if (!p) return;
   const sz = ['s', 'm', 'b'].map(k => `<button class="ph-chip ${jobSize(p) === k ? 'on' : ''}" onclick="setJobSize('${p.id}','${k}')">${{ s: 'Small', m: 'Medium', b: 'Big' }[k]}</button>`).join('');
-  phOpenSheet(`<h3>#${p.orderNo || ''} ${escHtml(p.client)}</h3><p>Job size</p><div class="ph-cps" style="margin:0 0 6px">${sz}</div>
+  phOpenSheet(`<h3>#${p.orderNo || ''} ${escHtml(phName(p.client))}</h3><p>Job size</p><div class="ph-cps" style="margin:0 0 6px">${sz}</div>
     <button class="ph-mrow" onclick="phCloseSheet();openEditModal('${p.id}')">${phI('edit')}<span>Edit order</span></button>
     ${hasCutList(p.projectType) ? `<button class="ph-mrow" onclick="phCloseSheet();openCutModal('${p.id}')">${phI('saw')}<span>${window._cutlists?.[p.id] ? 'Edit cut list' : 'Make the cut list'}</span></button>` : ''}
     <button class="ph-mrow" onclick="phCloseSheet();phSetHold('${p.id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>
