@@ -84,6 +84,39 @@ export function buildPieces(order, steps = {}, now = new Date().toISOString()) {
     };
   });
 }
+/**
+ * A custom cut list (v1.2.0): the agent's own cutting rows instead of a copy of the items. Each row:
+ * { name, l, w, t, qty, wood, note, next_step: 'cut_only'|'lathe'|'cnc', cut_size_ok: ['l','w','t'], from_item: 1-based item no, product }.
+ * Rows with the same `product` become a "Made of parts" product (cutlists.groups), placed where its first part is;
+ * `products` may give a product's overall sizes { name, l, w, t, qty }. Returns { pieces, groups } like the app's editor saves.
+ */
+export function buildCustomPieces(order, rows, products = [], now = new Date().toISOString()) {
+  const def = defaultStep(order.projectType), STEP = { cut_only: '', lathe: 'lathe', cnc: 'cnc' };
+  const pieces = [], groups = [], byName = {};
+  let pos = 0;   // place among the list's entries (one-piece rows and products), as cutEntries reads it
+  for (const r of rows) {
+    const it = r.from_item ? order.items?.[r.from_item - 1] : null;
+    if (r.from_item && !it) throw new Error(`Row "${r.name}": the order has no item ${r.from_item}.`);
+    let group = '';
+    if (r.product) {
+      const key = r.product.trim().toLowerCase();
+      if (!byName[key]) {
+        const pr = products.find(x => x.name.trim().toLowerCase() === key) || {};
+        byName[key] = { id: rid(), name: r.product.trim(), l: tidySize(pr.l ?? ''), w: tidySize(pr.w ?? ''), t: tidySize(pr.t ?? ''), qty: String(pr.qty ?? 1), pos: pos++ };
+        groups.push(byName[key]);
+      }
+      group = byName[key].id;
+    } else pos++;
+    const step = r.next_step ? STEP[r.next_step] : def;
+    pieces.push({
+      id: rid(), name: r.name.trim(), ...(it ? { from: it.name } : {}), ...(group ? { group } : {}),
+      l: tidySize(r.l ?? ''), w: tidySize(r.w ?? ''), t: tidySize(r.t ?? ''), qty: String(r.qty ?? 1), wood: r.wood || '', note: r.note || '',
+      ...(step !== def ? { step } : {}), cs: [...new Set((r.cut_size_ok || []).filter(x => ['l', 'w', 't'].includes(x)))], hold: false,
+      done: false, doneBy: '', doneAt: '', turned: false, turnedBy: '', turnedAt: '', cnc: false, cncBy: '', cncAt: '', createdAt: now,
+    });
+  }
+  return { pieces, groups };
+}
 /** index.html cutMeta: what the tablet shows about the order. */
 export const cutMeta = p => ({
   rank: p.rank ?? null, dept: p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : 'wood',
@@ -156,7 +189,8 @@ export function cutListDetail(c, p) {
       return {
         no: i + 1, name: x.name, ...(x.group && groups[x.group] ? { part_of: groups[x.group] } : {}),
         size: [x.l, x.w, x.t].map(v => fmtSize(v) || '–').join(' × ') + ' in', qty: x.qty, next: step[s] ?? s,
-        ...(x.wood ? { wood: x.wood } : {}), ...(x.note ? { note: x.note } : {}),
+        ...(x.wood ? { wood: x.wood } : {}), ...(x.note ? { note: x.note } : {}), ...(x.cs?.length ? { cut_size_ok: x.cs } : {}),
+        ...(x.from ? { from_item: x.from } : {}),
         status: x.hold ? 'on hold' : [x.done ? `cut${x.doneBy ? ' by ' + x.doneBy : ''}` : 'not cut',
           ...(s === 'lathe' ? [x.turned ? 'turned' : 'not turned'] : []), ...(s === 'cnc' ? [x.cnc ? 'CNC done' : 'CNC pending'] : [])].join(', '),
       };

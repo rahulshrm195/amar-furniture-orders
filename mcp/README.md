@@ -15,10 +15,10 @@ read a LathePro quote (`get_quote LP-076`) and save it as a Lathe Work order her
 | `list_orders` | Search by #number, client, description or phone, or list a section (woodwork, lathe, ready, hold…) |
 | `get_order` | One order in full: dates, stage, amounts, items, specs, notes and cut list progress |
 | `cut_list` | The workshop cut list: each piece, its next step and whether it's cut / turned / on hold |
-| `create_order` | Save a new order (next #number, end of its section) and its cut list; refuses an accidental repeat |
+| `create_order` | Save a new order (next #number, end of its section) and its cut list, copied from the items or from your own cutting rows (`pieces`); refuses an accidental repeat |
 | `update_order` | Stage, carpenter, dates, client details, job size, hold, specs, amounts, add items |
 | `add_note` | Add a note to the order (marked with the bot's name) |
-| `create_cut_list` | Make the cut list from the items for an order that has none |
+| `create_cut_list` | Make the cut list for an order that has none: from the items, or from your own cutting rows (`pieces`: cutting sizes with allowances, wood, note, next step, "=" cut-size sides, the item it is for, and products made of parts). Never changes an existing list |
 
 In a Lathe Work order every piece goes to the lathe unless its item is `cut_only` (e.g. timber-only items).
 

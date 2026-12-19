@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tidySize, fmtSize } from '../lib/sizes.js';
-import { buildOrder, buildPieces, cutMeta, findOrder, searchOrders, dailySummary, orderDetail, cutListDetail, workload } from '../lib/orders.js';
+import { buildOrder, buildPieces, cutMeta, findOrder, searchOrders, dailySummary, orderDetail, cutListDetail, workload, buildCustomPieces } from '../lib/orders.js';
 
 test('sizes are tidied like the app', () => {
   for (const [a, b] of [[40.5, '40 1/2'], ['16.25', '16 1/4'], ['69/2', '34 1/2'], ['34-1/2', '34 1/2'], ['34 ½', '34 1/2'], ['3', '3'], ['34.3', '34.3'], ['', '']]) assert.equal(tidySize(a), b);
@@ -109,4 +109,21 @@ test('workshop workload (same case as the app)', () => {
   assert.equal(f.source, 'carpenters number in Settings');
   assert.equal(f.busy_until, '2026-12-22');
   assert.ok(workload(ps, {}, null, '2026-12-16').note);
+});
+
+test('custom cut list rows (v1.2.0)', () => {
+  const order = { projectType: 'woodwork', items: [{ name: 'Main door', l: '84', b: '36', w: '2', qty: '1' }, { name: 'Sofa 3 Seater', l: '78', b: '32', w: '30', qty: '1' }] };
+  const { pieces, groups } = buildCustomPieces(order, [
+    { name: 'Door stile', l: '85.5', w: '4', t: '2 1/4', qty: 2, wood: 'Teak', next_step: 'cnc', cut_size_ok: ['w', 't', 'w'], from_item: 1 },
+    { name: 'Back rail', l: 78, w: 3, t: 2, qty: 2, product: 'Sofa 3 Seater', from_item: 2 },
+    { name: 'Leg', l: 8, w: 3, t: 3, qty: 4, product: 'sofa 3 seater', next_step: 'lathe' },
+    { name: 'Spare plank', l: 48, w: 6, t: 1 },
+  ], [{ name: 'Sofa 3 Seater', l: 78, w: 32, t: 30, qty: 1 }]);
+  assert.equal(pieces.length, 4);
+  assert.deepEqual([pieces[0].l, pieces[0].t, pieces[0].step, pieces[0].cs, pieces[0].from, pieces[0].qty], ['85 1/2', '2 1/4', 'cnc', ['w', 't'], 'Main door', '2']);
+  assert.equal(groups.length, 1, 'one product for both sofa rows (name case ignored)');
+  assert.deepEqual([groups[0].name, groups[0].l, groups[0].pos], ['Sofa 3 Seater', '78', 1]);
+  assert.equal(pieces[1].group, groups[0].id); assert.equal(pieces[2].group, groups[0].id);
+  assert.equal(pieces[2].step, 'lathe'); assert.equal(pieces[3].group, undefined); assert.equal(pieces[3].qty, '1');
+  assert.throws(() => buildCustomPieces(order, [{ name: 'x', from_item: 5 }]), /no item 5/);
 });

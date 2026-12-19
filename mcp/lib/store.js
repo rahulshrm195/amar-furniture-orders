@@ -6,7 +6,7 @@ import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc,
   query, orderBy, runTransaction, serverTimestamp, arrayUnion,
 } from 'firebase/firestore';
-import { buildPieces, cutMeta } from './orders.js';
+import { buildPieces, cutMeta } from './orders.js';   // custom lists come in built (buildCustomPieces)
 
 // Public web config of the amar-furniture-orders project (same as the app; not a secret).
 const DEFAULT_CONFIG = {
@@ -123,7 +123,7 @@ function nextOrderNo(highest) {
  * Save a new order (from buildOrder), with the next number and at the end of its section, and its cut list
  * when asked (`steps`: item index → next step). Returns { id, orderNo, cutList, driveFolder }.
  */
-export function createOrder(order, { projects, cutList = false, steps = {}, driveFolder = false } = {}) {
+export function createOrder(order, { projects, cutList = false, steps = {}, custom = null, driveFolder = false } = {}) {
   return guard(async () => {
     const orderNo = await nextOrderNo(Math.max(0, ...projects.map(p => +p.orderNo || 0)));
     const rank = Math.max(0, ...projects.map(p => +p.rank || 0)) + 1;
@@ -134,9 +134,9 @@ export function createOrder(order, { projects, cutList = false, steps = {}, driv
     await setDoc(ref, data);
     const saved = { id: ref.id, ...data };
     let pieces = 0;
-    if (cutList && order.items.length) {
-      const ps = buildPieces(order, steps);
-      await setDoc(doc(_db, 'cutlists', ref.id), { ...cutMeta(saved), notes: '', pieces: ps, groups: [], active: false,
+    if (cutList && (custom?.pieces.length || order.items.length)) {
+      const ps = custom ? custom.pieces : buildPieces(order, steps);
+      await setDoc(doc(_db, 'cutlists', ref.id), { ...cutMeta(saved), notes: '', pieces: ps, groups: custom ? custom.groups : [], active: false,
         createdBy: email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       pieces = ps.length;
     }
@@ -169,9 +169,9 @@ export const updateOrder = (id, patch) => guard(() => updateDoc(doc(_db, 'projec
 /** Notes are added, never replaced, so a note written in the app at the same moment is kept. */
 export const addNote = (id, entry) => guard(() => updateDoc(doc(_db, 'projects', id), { activityLog: arrayUnion(entry), updatedAt: serverTimestamp() }));
 /** A cut list for an order that has none yet. */
-export const createCutList = (p, steps) => guard(async () => {
-  const ps = buildPieces(p, steps);
-  await setDoc(doc(_db, 'cutlists', p.id), { ...cutMeta(p), notes: '', pieces: ps, groups: [], active: false,
+export const createCutList = (p, steps, custom = null) => guard(async () => {
+  const ps = custom ? custom.pieces : buildPieces(p, steps);
+  await setDoc(doc(_db, 'cutlists', p.id), { ...cutMeta(p), notes: '', pieces: ps, groups: custom ? custom.groups : [], active: false,
     createdBy: _auth.currentUser.email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   return ps.length;
 });

@@ -7,10 +7,10 @@ import { z } from 'zod';
 import * as store from './lib/store.js';
 import {
   TYPES, STAGES, hasCutList, buildOrder, cleanItems, findOrder, searchOrders, orderRow, orderDetail, cutListDetail,
-  dailySummary, workload, isArchived, todayIST,
+  dailySummary, workload, buildCustomPieces, isArchived, todayIST,
 } from './lib/orders.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const STEP = { cut_only: '', lathe: 'lathe', cnc: 'cnc' };
 
@@ -26,6 +26,26 @@ const itemSchema = z.object({
   next_step: z.enum(['cut_only', 'lathe', 'cnc']).optional()
     .describe('After cutting. Leave out to follow the order type (Lathe Work → lathe, CNC Work → cnc, others → cut only). Use cut_only for timber-only items in a lathe order.'),
 });
+
+// A custom cutting row (create_cut_list / create_order `pieces`, v1.2.0)
+const pieceSchema = z.object({
+  name: z.string().min(1).describe('Piece name as the carpenters say it, e.g. "Pillar", "Door stile", "Sofa back rail"'),
+  l: size.describe('Cutting length in inches, allowances already added'),
+  w: size.describe('Cutting width in inches'),
+  t: size.describe('Cutting thickness in inches'),
+  qty: z.number().positive().default(1).describe('How many to cut (in total)'),
+  wood: z.string().optional().describe('Wood, e.g. "Teak", "Sal", "Babool"'),
+  note: z.string().optional().describe('Note for the workshop, shown under the piece name'),
+  next_step: z.enum(['cut_only', 'lathe', 'cnc']).optional().describe('After cutting. Leave out to follow the order type (Lathe Work → lathe, CNC Work → cnc, others → cut only).'),
+  cut_size_ok: z.array(z.enum(['l', 'w', 't'])).optional().describe('Sides where the standard cut size (about ¼" less) is fine: shown double-underlined on the tablet and slip (the app\'s "=" marks)'),
+  from_item: z.number().int().min(1).optional().describe('The order item (1 = first) this piece is for, so delivering that item ticks it'),
+  product: z.string().optional().describe('For a product made of parts (sofa, zula, mandir steps): the product\'s name; rows with the same product are listed under it'),
+});
+const productSchema = z.object({ name: z.string().min(1), l: size, w: size, t: size, qty: z.number().positive().default(1) })
+  .describe('Overall size of a product made of parts (optional, for the heading)');
+const PIECES_HELP = 'pieces: your own cutting rows instead of a copy of the items. Use it when the cutting sizes differ from the order sizes ' +
+  '(add the cutting allowances yourself), when one item is cut from several parts, or when some items are not cut by us ' +
+  '(customer-supplied or job-work items: leave them out). Show the owner the rows and wait for a yes first.';
 
 const ok = (obj, lead) => ({ content: [{ type: 'text', text: (lead ? lead + '\n' : '') + JSON.stringify(obj, null, 2) }] });
 const fail = (e) => ({ isError: true, content: [{ type: 'text', text: (e instanceof store.AccessError ? 'Access problem: ' : 'Error: ') + (e.message || String(e)) }] });
@@ -102,7 +122,8 @@ server.registerTool('cut_list', {
 server.registerTool('create_order', {
   title: 'Create and save an order',
   description: 'Save a new order in the order tracker. It gets the next #number, goes to the end of its section and shows a 🤖. ' +
-    'For Woodwork, Timber, Lathe and CNC it also makes the workshop cut list from the items (L → L, B → W, W → T) unless cut_list is false. ' +
+    'For Woodwork, Timber, Lathe and CNC it also makes the workshop cut list from the items (L → L, B → W, W → T) unless cut_list is false, ' +
+    'or from your own cutting rows (pieces). ' +
     'Confirm the details with the owner first.',
   inputSchema: {
     client: z.string().min(1).describe('Client / project name'),
@@ -122,6 +143,8 @@ server.registerTool('create_order', {
     internal_notes: z.string().optional().describe('Admin-only notes (rates, supplier, reminders)'),
     items: z.array(itemSchema).default([]),
     cut_list: z.boolean().default(true).describe('Make the cut list from the items (only for Woodwork, Timber, Lathe, CNC)'),
+    pieces: z.array(pieceSchema).optional().describe(PIECES_HELP),
+    products: z.array(productSchema).optional(),
     create_drive_folder: z.boolean().default(false).describe('Also ask for the order\'s Google Drive folder, as the app\'s Create Drive Folder switch'),
     allow_duplicate: z.boolean().default(false).describe('Set true only if the owner confirms a second order for the same client and description today'),
   },
@@ -133,7 +156,9 @@ server.registerTool('create_order', {
     && (p.item || '').trim().toLowerCase() === (a.description || '').trim().toLowerCase() && p.orderDate === (a.order_date || todayIST()));
   if (same && !a.allow_duplicate) throw new Error(`#${same.orderNo} for ${same.client} ("${same.item || 'no description'}") was already saved today. Nothing was saved. If a second order is really wanted, call again with allow_duplicate: true.`);
   const order = buildOrder(a, { bot: me.name });
-  const res = await store.createOrder(order, { projects, cutList: a.cut_list && hasCutList(a.project_type), steps: stepsOf(a.items), driveFolder: a.create_drive_folder });
+  if (a.pieces?.length && !hasCutList(a.project_type)) throw new Error(`${TYPES[a.project_type]} orders have no cut list; leave out pieces. Nothing was saved.`);
+  const custom = a.pieces?.length ? buildCustomPieces(order, a.pieces, a.products) : null;   // checked before anything is saved
+  const res = await store.createOrder(order, { projects, cutList: (a.cut_list || !!custom) && hasCutList(a.project_type), steps: stepsOf(a.items), custom, driveFolder: a.create_drive_folder });
   const { p, c } = await getOrder(res.id);
   return ok({ ...orderDetail(p, c), ...(res.driveFolder ? { drive_folder_result: res.driveFolder } : {}) },
     `Saved #${res.orderNo}${res.pieces ? ` with a cut list of ${res.pieces} piece(s)` : ''}.`);
@@ -194,23 +219,27 @@ server.registerTool('add_note', {
 }));
 
 server.registerTool('create_cut_list', {
-  title: 'Make a cut list from the items',
-  description: 'For a Woodwork, Timber, Lathe or CNC order that has no cut list yet: make it from the order\'s items (L → L, B → W, W → T, same qty and note).',
+  title: 'Make a cut list',
+  description: 'For a Woodwork, Timber, Lathe or CNC order that has no cut list yet: make it from the order\'s items (L → L, B → W, W → T, same qty and note), ' +
+    'or from your own cutting rows (pieces). An existing cut list is never changed: the office changes it in the app.',
   inputSchema: {
     order: z.string().describe('#1201, 1201 or the order id'),
     cut_only_items: z.array(z.number().int().min(1)).optional().describe('Item numbers (1 = first) that are only cut, e.g. timber-only items in a lathe order'),
     lathe_items: z.array(z.number().int().min(1)).optional().describe('Item numbers that go to the lathe after cutting'),
     cnc_items: z.array(z.number().int().min(1)).optional().describe('Item numbers that go to CNC after cutting'),
+    pieces: z.array(pieceSchema).optional().describe(PIECES_HELP + ' With pieces, the *_items lists are ignored (give next_step per row).'),
+    products: z.array(productSchema).optional(),
   },
 }, wrap(async (a) => {
   await store.whoAmI();
   const { p, c } = await getOrder(a.order);
   if (!hasCutList(p.projectType)) throw new Error(`#${p.orderNo} is ${TYPES[p.projectType]}; only Woodwork, Timber, Lathe and CNC orders have cut lists.`);
   if (c?.pieces?.length) throw new Error(`#${p.orderNo} already has a cut list (use cut_list to see it; change it in the app).`);
-  if (!p.items?.length) throw new Error(`#${p.orderNo} has no items to copy.`);
+  const custom = a.pieces?.length ? buildCustomPieces(p, a.pieces, a.products) : null;
+  if (!custom && !p.items?.length) throw new Error(`#${p.orderNo} has no items to copy; send pieces instead.`);
   const steps = {};
   for (const [k, list] of [['', a.cut_only_items], ['lathe', a.lathe_items], ['cnc', a.cnc_items]]) (list || []).forEach(n => { steps[n - 1] = k; });
-  const n = await store.createCutList(p, steps);
+  const n = await store.createCutList(p, steps, custom);
   const { p: q, c: c2 } = await getOrder(p.id);
   return ok(cutListDetail(c2, q), `Cut list made for #${p.orderNo}: ${n} piece(s).`);
 }));
