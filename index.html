@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.0.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.0.1 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -984,7 +984,8 @@ body.ph .pv-page{display:flex}
 .pv-page.open{transform:none}.pv-page.drag{transition:none}
 #ph-search{z-index:450;transform:none;opacity:0;pointer-events:none;transition:opacity .2s}
 #ph-search.open{opacity:1;pointer-events:auto}
-.pv-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.pv-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(120px + env(safe-area-inset-bottom));scrollbar-width:none}
+.pv-scroll::-webkit-scrollbar{display:none}
 .pv-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;min-height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;
   background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid transparent;transition:border-color .2s}
 .pv-top.small{border-bottom-color:var(--glass-header-line)}
@@ -995,8 +996,17 @@ body.ph .pv-page{display:flex}
 .ph-ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);flex:none;border:0;background:none}
 .ph-ib svg{width:24px;height:24px}
 .ph-big{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:2px 16px 10px;line-height:1.15}
-.ph-search{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;height:46px;padding:0 14px;border-radius:14px;font-size:16px;color:var(--ink3);text-align:left;
-  background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+/* tab pages: the slim bar floats over the list and only shows once scrolled; a frosted band sits under the status bar */
+#ph-home{padding-top:0}
+#ph-home::before{content:'';position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);z-index:6;background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.pv-top.home{position:absolute;left:0;right:0;top:0;min-height:calc(52px + env(safe-area-inset-top));opacity:0;pointer-events:none;transform:translateY(-8px);transition:opacity .2s,transform .2s,border-color .2s}
+.pv-top.home.small{opacity:1;pointer-events:auto;transform:none}
+.ph-trow{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 18px) 16px 12px}
+.ph-trow .ph-big{flex:1;margin:0;min-width:0}
+.ph-trow .net-pill{font-size:12px;font-weight:700;padding:6px 10px;border-radius:14px;background:var(--amber-soft);color:var(--amber);white-space:nowrap}
+.ph-trow .net-pill.none{display:none}
+.ph-sbtn{display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 14px;border-radius:22px;font-size:15px;font-weight:650;color:var(--ink);flex:none;
+  background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight),var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
 .ph-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 16px 14px}
 .ph-sum button{text-align:left;padding:12px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight),var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);color:var(--ink)}
 .ph-sum b{display:block;font-size:24px;font-weight:750;line-height:1.2}.ph-sum span{font-size:13px;color:var(--ink2)}
@@ -1107,8 +1117,8 @@ body.ph #ph-sheet,body.ph #ph-sheet-bg,body.ph #ph-snack{display:block}
 body.ph #ph.hide-tabs~#ph-snack,body.ph.pg-on #ph-snack{bottom:calc(72px + env(safe-area-inset-bottom))}
 body.ph .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
 /* press feedback */
-body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-mrow,.ph-tick,.ph-search,.btn,.size-opt,.type-opt,.status-opt):active{transform:scale(.95)}
-body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-tick,.ph-search){transition:transform .15s var(--spring)}
+body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-mrow,.ph-tick,.ph-sbtn,.btn,.size-opt,.type-opt,.status-opt):active{transform:scale(.95)}
+body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-tick,.ph-sbtn){transition:transform .15s var(--spring)}
 /* full-screen forms on phones: the order form and the cut list, with × and Save on top */
 body.ph .ph-bar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:20;margin:0 -16px;padding:env(safe-area-inset-top) 8px 0;min-height:calc(56px + env(safe-area-inset-top));
   background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--glass-header-line)}
@@ -1226,7 +1236,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.1</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2040,7 +2050,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.0.0';
+const APP_VERSION = 'v5.0.1';
 
 // -- LANGUAGE --
 const LANG = {
@@ -5097,6 +5107,10 @@ function phBindRow(w) {
 }
 
 // ── Home (tabs) ──
+// The tabs: no bar at first, only a frosted band under the status bar; the big title row carries search (Orders)
+// and the sync state. Scrolled down, a slim bar slides in with the small title (and search on Orders).
+const phHomeTop = (title, search) => `<div class="pv-top home"><span style="width:44px"></span><h2>${escHtml(title)}</h2>${search ? `<button class="ph-ib" aria-label="Search" onclick="phOpenSearch()">${phI('search')}</button>` : '<span style="width:44px"></span>'}</div>`;
+const phTitle = (title, net, search) => `<div class="ph-trow"><div class="ph-big">${escHtml(title)}</div>${net}${search ? `<button class="ph-sbtn" aria-label="Search orders" onclick="phOpenSearch()">${phI('search', 20)}<span>Search</span></button>` : ''}</div>`;
 const phTop = (title, left, right) => `<div class="pv-top">${left || '<span style="width:44px"></span>'}<h2>${escHtml(title)}</h2>${right || '<span style="width:44px"></span>'}</div>`;
 function phNetPill() {
   const n = typeof netWaiting === 'function' ? netWaiting() : 0, off = !navigator.onLine;
@@ -5166,9 +5180,7 @@ function phHomeHtml() {
     const wk = all.filter(p => !isDelivered(p) && !p.onHold && p.deadline && daysLeft(p.deadline) >= 0 && daysLeft(p.deadline) <= 7).length;
     const dr = all.filter(needsDrawing).length, f = window._ph.filter;
     const hint = (phCanDraw() || phCanStage()) && !phLs('af-ph-swiped') ? `<p class="ph-hint">Swipe a row \u2192 ${phCanDraw() ? 'drawing done' : ''}${phCanDraw() && phCanStage() ? ' \u00B7 ' : ''}${phCanStage() ? '\u2190 next stage' : ''} \u00B7 hold for more</p>` : '';
-    return phTop('Orders', `<button class="ph-ib" aria-label="Search" onclick="phOpenSearch()">${phI('search')}</button>`, `${net}<button class="ph-ib" aria-label="More" onclick="phTab('more')">${phI('more')}</button>`)
-      + `<div class="pv-scroll"><div class="ph-ptr"><div class="ph-spin"></div></div><div class="ph-big">Orders</div>
-      <button class="ph-search" onclick="phOpenSearch()">${phI('search', 20)}<span>Search client, #number or phone</span></button>
+    return phHomeTop('Orders', true) + `<div class="pv-scroll"><div class="ph-ptr"><div class="ph-spin"></div></div>${phTitle('Orders', net, true)}
       <div class="ph-sum"><button class="r ${f === 'overdue' ? 'on' : ''}" onclick="phFilter('overdue')"><b>${od}</b><span>Overdue</span></button>
         <button class="a ${f === 'week' ? 'on' : ''}" onclick="phFilter('week')"><b>${wk}</b><span>Due this week</span></button>
         <button onclick="phTab('drawings')"><b>${dr}</b><span>Drawings</span></button></div>
@@ -5181,7 +5193,7 @@ function phHomeHtml() {
     const row = p => `<div class="ph-row">${phCanDraw() ? `<button class="ph-tick ${p.drawingDone ? 'on' : ''}" aria-label="${p.drawingDone ? 'Mark drawing pending' : 'Drawing done'}" onclick="phToggleDrawing('${p.id}')">${phI('check', 16)}</button>` : ''}
       <span class="ph-rm" onclick="phOpenOrder('${p.id}')"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span>${isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : ''}</span><span class="ph-rs">#${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
       <span class="ph-rr" onclick="phOpenOrder('${p.id}')">${phDue(p)}</span></div>`;
-    return phTop('Drawings', '', net) + `<div class="pv-scroll"><div class="ph-big">Drawings</div>
+    return phHomeTop('Drawings') + `<div class="pv-scroll">${phTitle('Drawings', net)}
       <div class="ph-sec"><span>To draw</span><span>${pend.length}</span></div><div class="ph-list">${pend.map(row).join('') || '<div class="ph-empty">All drawings are done \u2713</div>'}</div>
       ${done.length ? `<div class="ph-sec"><span>Done</span><span>${done.length}</span></div><div class="ph-list">${done.map(row).join('')}</div>` : ''}
       ${phCanDraw() ? '<p class="ph-hint" style="margin-top:14px">Tap the circle when a drawing is done.</p>' : ''}</div>`;
@@ -5191,7 +5203,7 @@ function phHomeHtml() {
       const ps = window._cutlists[p.id].pieces, n = ps.reduce((s, x) => s + (parseFloat(x.qty) || 1), 0), d = ps.filter(x => x.done).reduce((s, x) => s + (parseFloat(x.qty) || 1), 0);
       return { p, n: Math.round(n * 100) / 100, d: Math.round(d * 100) / 100 };
     }).sort((a, b) => (b.d / b.n) - (a.d / a.n));
-    return phTop('Workshop', '', net) + `<div class="pv-scroll"><div class="ph-big">Workshop</div>
+    return phHomeTop('Workshop') + `<div class="pv-scroll">${phTitle('Workshop', net)}
       ${window._isAdmin ? `<div class="ph-card wl-card m-wl" style="display:block">${wlHtml(true)}</div>` : ''}
       <div class="ph-sec"><span>Cut lists</span><span>${cuts.length}</span></div>
       <div class="ph-list">${cuts.map(({ p, n, d }) => `<button class="ph-row" onclick="phOpenOrder('${p.id}')"><span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client)}</span></span>
@@ -5210,7 +5222,7 @@ function phHomeHtml() {
     rows.push(`<button class="ph-mrow" onclick="openSettingsModal()">${phI('gear')}<span>Settings</span></button>`);
   }
   rows.push(`<button class="ph-mrow" onclick="signOut()">${phI('out')}<span>Log out</span><small>${escHtml(window._currentUser?.email || '')}</small></button>`);
-  return phTop('More', '', net) + `<div class="pv-scroll"><div class="ph-big">More</div>
+  return phHomeTop('More') + `<div class="pv-scroll">${phTitle('More', net)}
     <div class="ph-sec"><span>Appearance</span></div><div class="ph-seg theme-seg">${themeButtons()}</div>
     <div class="ph-sec"><span>${escHtml(role)}</span></div><div class="ph-list">${rows.join('')}</div>
     <p class="ph-foot">Amar Furniture \u00B7 Order Tracker ${APP_VERSION}</p></div>`;
