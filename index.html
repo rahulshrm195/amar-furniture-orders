@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v4.15.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v4.16.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -382,6 +382,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .size-divider{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:4px 0 -4px}
 .size-divider::after{content:'';flex:1;border-top:1px dashed var(--border)}
 .size-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.dsg .adm-only{display:none!important}   /* the designer's order form: no amounts, internal notes, status or cut list (v4.16.0) */
 .wd-inp{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2);margin-left:4px}
 #f-workdays{width:84px}
 .size-opt{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer}
@@ -1045,7 +1046,7 @@ html{touch-action:manipulation}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.15.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.16.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1192,11 +1193,11 @@ html{touch-action:manipulation}
           <div class="field"><label>Order Date *</label><input type="date" id="f-date"></div>
           <div class="field"><label>Deadline Date *</label><input type="date" id="f-deadline" oninput="updateEarliest()"><div class="wl-early" id="f-early"></div></div>
           <div class="field wide"><label>Project Description</label><input type="text" id="f-item" placeholder="Brief description of the work"></div>
-          <div class="field"><label>Total Amount (₹)</label><input type="number" id="f-amount" placeholder="0"></div>
-          <div class="field"><label>Advance Received (₹)</label><input type="number" id="f-advance" placeholder="0"></div>
-          <div class="field mval"><label>Lathe work (₹)</label><input type="number" id="f-lathe-val" placeholder="0"></div>
-          <div class="field mval"><label>CNC work (₹)</label><input type="number" id="f-cnc-val" placeholder="0"></div>
-          <div class="field wide mval mval-hint">Part of the total that is lathe / CNC work — for the machines' earnings in Reports; it is not added to the total. On a Lathe or CNC order, blank means the whole amount.</div>
+          <div class="field adm-only"><label>Total Amount (₹)</label><input type="number" id="f-amount" placeholder="0"></div>
+          <div class="field adm-only"><label>Advance Received (₹)</label><input type="number" id="f-advance" placeholder="0"></div>
+          <div class="field mval adm-only"><label>Lathe work (₹)</label><input type="number" id="f-lathe-val" placeholder="0"></div>
+          <div class="field mval adm-only"><label>CNC work (₹)</label><input type="number" id="f-cnc-val" placeholder="0"></div>
+          <div class="field wide mval mval-hint adm-only">Part of the total that is lathe / CNC work — for the machines' earnings in Reports; it is not added to the total. On a Lathe or CNC order, blank means the whole amount.</div>
         </div>
 
         <div class="toggle-row">
@@ -1228,17 +1229,17 @@ html{touch-action:manipulation}
 
         <div class="field-grid">
           <div class="field"><label>Notes / Specs</label><textarea id="f-notes" placeholder="Material, measurements, design details…"></textarea></div>
-          <div class="field"><label>Internal Notes (admins only)</label><textarea id="f-internal" placeholder="Rates, supplier, reminders…"></textarea></div>
+          <div class="field adm-only"><label>Internal Notes (admins only)</label><textarea id="f-internal" placeholder="Rates, supplier, reminders…"></textarea></div>
         </div>
 
-        <div class="field" id="f-drive-field" style="display:none"><label>Drive folder link</label><input type="url" id="f-drive" placeholder="Paste Drive folder link (empty = none)" autocomplete="off"></div>
+        <div class="field adm-only" id="f-drive-field" style="display:none"><label>Drive folder link</label><input type="url" id="f-drive" placeholder="Paste Drive folder link (empty = none)" autocomplete="off"></div>
 
         <div class="field">
           <label>Job Size</label>
-          <div class="size-row" id="size-sel"><div tabindex="0" role="button" class="size-opt" data-s="s" onclick="selectSize('s')">Small</div><div tabindex="0" role="button" class="size-opt" data-s="m" onclick="selectSize('m')">Medium</div><div tabindex="0" role="button" class="size-opt" data-s="b" onclick="selectSize('b')">Big</div><label class="wd-inp">Work <input type="number" id="f-workdays" min="0" step="0.5" inputmode="decimal" oninput="updateEarliest()"> carpenter-days</label></div>
+          <div class="size-row" id="size-sel"><div tabindex="0" role="button" class="size-opt" data-s="s" onclick="selectSize('s')">Small</div><div tabindex="0" role="button" class="size-opt" data-s="m" onclick="selectSize('m')">Medium</div><div tabindex="0" role="button" class="size-opt" data-s="b" onclick="selectSize('b')">Big</div><label class="wd-inp adm-only">Work <input type="number" id="f-workdays" min="0" step="0.5" inputmode="decimal" oninput="updateEarliest()"> carpenter-days</label></div>
         </div>
 
-        <div class="field">
+        <div class="field adm-only">
           <label>Status</label>
           <div class="status-selector" id="status-selector-opts"></div>
         </div>
@@ -1246,7 +1247,7 @@ html{touch-action:manipulation}
 
     <div class="modal-actions">
       <button class="btn btn-primary" onclick="saveProject()">Save Order</button>
-      <button class="btn btn-ghost btn-cut" id="save-cut-btn" onclick="saveProject(true)" title="Save, then open this order's cut list (Cmd/Ctrl+Shift+S)">Save &amp; open cut list</button>
+      <button class="btn btn-ghost btn-cut adm-only" id="save-cut-btn" onclick="saveProject(true)" title="Save, then open this order's cut list (Cmd/Ctrl+Shift+S)">Save &amp; open cut list</button>
       <button class="btn btn-ghost"   onclick="closeModal()">Cancel</button>
       <button class="btn btn-archive" id="archive-btn" style="display:none" onclick="archiveProject()">Archive Order</button>
       <button class="btn btn-danger"  id="delete-btn"  style="display:none" onclick="deleteProject()">Delete Forever</button>
@@ -1419,7 +1420,7 @@ const ADMIN_EMAILS = [
 const MANAGER_EMAILS = [
   "manager@amarfurniture.in"
 ];
-// The designer (v4.15.0): sees the orders (no amounts or internal notes), ticks drawings and adds notes; nothing else.
+// The designer (v4.15.0, v4.16.0): sees the orders (no amounts or internal notes), adds new orders, ticks drawings and adds notes.
 // firestore.rules (isDesigner) holds her to that.
 const DESIGNER_EMAILS = [
   "designer@amarfurniture.in"
@@ -1566,6 +1567,7 @@ onAuthStateChanged(auth, user => {
     const isDsg    = DESIGNER_EMAILS.includes(email);
     window._currentUser = user;
     window._isDesigner  = isDsg;
+    document.body.classList.toggle('dsg', isDsg);
     window._isAdmin     = isAdmin;
     window._isManager   = isMgr;
     document.getElementById('auth-screen').style.display = 'none';
@@ -1574,8 +1576,8 @@ onAuthStateChanged(auth, user => {
     const roleCls   = isAdmin ? 'role-admin' : isMgr ? 'role-manager' : 'role-staff';
     document.getElementById('role-badge').textContent = roleLabel;
     document.getElementById('role-badge').className   = 'role-badge ' + roleCls;
-    document.getElementById('fab-btn').style.display  = isAdmin ? 'flex' : 'none';
-    document.getElementById('new-btn').style.display  = isAdmin ? 'flex' : 'none';
+    document.getElementById('fab-btn').style.display  = isAdmin || isDsg ? 'flex' : 'none';   // the designer may add orders (v4.16.0)
+    document.getElementById('new-btn').style.display  = isAdmin || isDsg ? 'flex' : 'none';
     document.getElementById('settings-gear-btn').style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('reports-btn').style.display = isAdmin ? 'flex' : 'none';
     document.getElementById('cut-btn').style.display = isAdmin ? 'flex' : 'none';   // opens /cut/ (the installed app has no address bar)
@@ -1757,6 +1759,10 @@ async function saveProjectNow(openCut) {
     else showToast('Order updated' + offlineNote());
   } else {
     data.createdAt = _serverTimestamp();
+    if (window._isDesigner) {   // the designer's orders: Order Taken, no money, and a note saying who added it
+      Object.assign(data, { status: 0, amount: 0, advance: 0, latheValue: 0, cncValue: 0, internalNotes: '', workDays: 0,
+        createdBy: window._currentUser?.email || '', activityLog: [{ text: '\u{1F3A8} Designer: added this order', time: new Date().toISOString() }] });
+    }
     // If numbering is unreachable (offline, or no answer in 5 s) the order still saves and is numbered once online.
     if (navigator.onLine) {
       try { data.orderNo = await Promise.race([window._nextOrderNo(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 5000))]); }
@@ -1840,7 +1846,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v4.15.0';
+const APP_VERSION = 'v4.16.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -3912,7 +3918,7 @@ function jumpToArchived() {
 
 // ── Order form ──
 function openAddModal() {
-  if (!window._isAdmin) return;
+  if (!window._isAdmin && !window._isDesigner) return;
   window._editId = null; window._editStatus = 0; window._editType = 'woodwork'; window._editOnHold = false; window._editCarpenter = ''; selectSize('m');
   document.getElementById('on-hold-toggle')?.classList.remove('active');
   window._editCreateFolder = false;
@@ -4176,7 +4182,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if ((k !== 'r' && k !== 'n') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat) return;
-  if (!window._isAdmin || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+  if (!(window._isAdmin || (window._isDesigner && k === 'n')) || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
   if (document.querySelector('.modal-backdrop.open, #stats-sheet-backdrop.open')) return;
   e.preventDefault();
   if (k === 'n') openAddModal();

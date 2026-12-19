@@ -22,7 +22,8 @@ service cloud.firestore {
     function botPath()    { return /databases/$(database)/documents/bots/$(request.auth.uid); }
     function isBot()      { return signedIn() && exists(botPath()) && get(botPath()).data.active == true; }
     function isStaff()    { return isPerson() || isBot(); }
-    // The designer (the app's DESIGNER_EMAILS): reads orders, ticks drawings and adds notes; nothing else.
+    // The designer (the app's DESIGNER_EMAILS): reads orders, adds new ones (Order Taken, no money), ticks drawings,
+    // adds notes and records the order's Drive folder; nothing else.
     function isDesigner() { return signedIn() && request.auth.token.email == "designer@amarfurniture.in"; }
     // What a bot may change on an order: never archive, number, payments or who created it.
     function botFields()  { return ['status', 'deliveredAt', 'carpenter', 'client', 'phone', 'item', 'orderDate', 'deadline',
@@ -32,18 +33,24 @@ service cloud.firestore {
     match /projects/{projectId} {
       allow read: if isStaff() || isDesigner();
       allow create: if isAdmin() ||
-        (isBot() && request.resource.data.createdBy == request.auth.token.email && request.resource.data.bot is string);
+        (isBot() && request.resource.data.createdBy == request.auth.token.email && request.resource.data.bot is string) ||
+        // The designer adds orders as Order Taken, with no money, internal notes or payments
+        (isDesigner() && request.resource.data.createdBy == request.auth.token.email
+          && request.resource.data.get('status', 0) == 0 && request.resource.data.get('archived', false) == false
+          && request.resource.data.get('amount', 0) == 0 && request.resource.data.get('advance', 0) == 0
+          && request.resource.data.get('internalNotes', '') == '' && !('payments' in request.resource.data));
       allow delete: if isAdmin();
       allow update: if isPerson() ||
         (isBot() && resource.data.get('archived', false) != true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(botFields())) ||
-        (isDesigner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawingDone', 'drawingNA', 'activityLog', 'updatedAt']));
+        (isDesigner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawingDone', 'drawingNA', 'activityLog', 'updatedAt',
+          'driveFolderUrl', 'driveFolderName', 'driveFolderStatus']));
     }
 
     match /settings/{docId} {
       allow read: if isStaff() || isDesigner();
-      // A bot takes the next order number (settings/app.lastOrderNo), nothing else
+      // A bot or the designer takes the next order number (settings/app.lastOrderNo), nothing else
       allow write: if isAdmin() ||
-        (isBot() && docId == 'app' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastOrderNo']));
+        ((isBot() || isDesigner()) && docId == 'app' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastOrderNo']));
     }
 
     // Cut lists: no phone numbers or money in here.
