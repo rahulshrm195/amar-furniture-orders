@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v4.14.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v4.15.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1045,7 +1045,7 @@ html{touch-action:manipulation}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.14.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.15.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1419,6 +1419,11 @@ const ADMIN_EMAILS = [
 const MANAGER_EMAILS = [
   "manager@amarfurniture.in"
 ];
+// The designer (v4.15.0): sees the orders (no amounts or internal notes), ticks drawings and adds notes; nothing else.
+// firestore.rules (isDesigner) holds her to that.
+const DESIGNER_EMAILS = [
+  "designer@amarfurniture.in"
+];
 // The workshop tablet's login: it only ever sees the cutting list at /cut/, never this app.
 const WORKSHOP_EMAIL = "workshop@amarfurniture.in";
 
@@ -1558,12 +1563,14 @@ onAuthStateChanged(auth, user => {
     if (email === WORKSHOP_EMAIL) { location.replace('/cut/'); return; }
     const isAdmin  = ADMIN_EMAILS.includes(email);
     const isMgr    = MANAGER_EMAILS.includes(email);
+    const isDsg    = DESIGNER_EMAILS.includes(email);
     window._currentUser = user;
+    window._isDesigner  = isDsg;
     window._isAdmin     = isAdmin;
     window._isManager   = isMgr;
     document.getElementById('auth-screen').style.display = 'none';
     document.getElementById('app').style.display = 'block';
-    const roleLabel = isAdmin ? 'Admin' : isMgr ? 'Manager' : 'Staff';
+    const roleLabel = isAdmin ? 'Admin' : isMgr ? 'Manager' : isDsg ? 'Designer' : 'Staff';
     const roleCls   = isAdmin ? 'role-admin' : isMgr ? 'role-manager' : 'role-staff';
     document.getElementById('role-badge').textContent = roleLabel;
     document.getElementById('role-badge').className   = 'role-badge ' + roleCls;
@@ -1804,7 +1811,7 @@ window.archiveProject = async function() {
 };
 
 window.toggleDrawing = async function(id) {
-  if (!window._isAdmin) return;
+  if (!window._isAdmin && !window._isDesigner) return;
   const p = (window._projects || []).find(x => x.id === id); if (!p) return;
   // Each tap moves on: pending → done (green) → not needed (red) → pending
   const next = p.drawingNA ? 'pending' : p.drawingDone ? 'na' : 'done';
@@ -1833,7 +1840,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v4.14.0';
+const APP_VERSION = 'v4.15.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2375,7 +2382,7 @@ function buildCard(p) {
   if (p.archived) {
     if (window._isAdmin) acts.push(`<button class="pill-btn" onclick="restoreProject('${p.id}')">Restore order</button>`);
   } else {
-    if (!window._isManager) acts.push(`<button class="icon-btn" aria-label="${T('updateStatus')}" title="${T('updateStatus')}" onclick="openStatusModal('${p.id}')">${svgi('refresh', 15)}</button>`);
+    if (!window._isManager && !window._isDesigner) acts.push(`<button class="icon-btn" aria-label="${T('updateStatus')}" title="${T('updateStatus')}" onclick="openStatusModal('${p.id}')">${svgi('refresh', 15)}</button>`);
     if (window._isAdmin)    acts.push(`<button class="icon-btn" aria-label="${T('edit')}" title="${T('edit')}" onclick="openEditModal('${p.id}')">${svgi('edit', 15)}</button>`);
     if (window._isAdmin && (p.projectType === 'woodwork' || p.projectType === 'timber' || isLathe)) {
       // Plain = no list yet, orange = list made, green = everything cut (and turned)
@@ -2391,13 +2398,13 @@ function buildCard(p) {
   } else if (window._isAdmin && !p.archived && p.driveFolderStatus !== 'pending' && isDriveAutomationOn()) {
     acts.push(`<button class="icon-btn" aria-label="Create Drive folder" title="${p.driveFolderStatus === 'failed' ? 'Retry Drive folder' : 'Create Drive folder'}" onclick="createFolderForProject('${p.id}')">${svgi('folder', 15)}</button>`);
   }
-  // Production drawing: plain = pending, green = done, red = not needed. Admins tap to move it on.
+  // Production drawing: plain = pending, green = done, red = not needed. Admins and the designer tap to move it on.
   if (drawingRelevant(p)) {
     const st = p.drawingNA ? 'na' : p.drawingDone ? 'done' : 'pending';
     const lbl = { pending: 'Drawing pending', done: 'Drawing done', na: 'No drawing' }[st];
     const cls = { pending: '', done: ' has', na: ' na' }[st];
     const ttl = { pending: 'Drawing pending \u2014 tap when done', done: 'Drawing done \u2014 tap if no drawing is needed', na: 'No drawing needed \u2014 tap to mark pending' }[st];
-    prep.unshift(window._isAdmin
+    prep.unshift(window._isAdmin || window._isDesigner
       ? `<button class="prep-btn${cls}" aria-label="Drawing" title="${ttl}" onclick="toggleDrawing('${p.id}')">${svgi('ruler', 14)} ${lbl}</button>`
       : `<span class="prep-btn${cls}" role="img" aria-label="Drawing">${svgi('ruler', 14)} ${lbl}</span>`);
   }
@@ -4249,6 +4256,7 @@ const pieceStep = (pc, p) => pc.step ?? defaultStep(p);
 const cutMeta = p => ({ rank: p.rank ?? null, dept: p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : 'wood', orderNo: p.orderNo || 0, client: p.client || '', title: p.item || '', deadline: p.deadline || '', hidden: !!p.archived || (p.status ?? 0) >= 4 });
 // Keeps each cut list's name / number / deadline in step with its order (writes only when something changed).
 function syncCutLists() {
+  if (window._isDesigner) return;   // the designer can't change cut lists
   syncDeliveredPieces();
   for (const c of Object.values(window._cutlists || {})) {
     const p = (window._projects || []).find(x => x.id === c.id);
@@ -4671,8 +4679,9 @@ function showToast(msg) {
 // ── Notes: shown newest first by time (logOf) ──
 function addActivityLog(id) {
   const inp  = document.getElementById('note-in-' + id);
-  const text = (inp?.value || '').trim();
+  let text = (inp?.value || '').trim();
   if (!text) return;
+  if (window._isDesigner) text = '\u{1F3A8} Designer: ' + text;   // so everyone sees who wrote it
   const p = window._projects.find(x => x.id === id);
   if (!p) return;
   const now = new Date().toISOString(), entry = { text, time: now };
