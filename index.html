@@ -29,7 +29,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v4.17.1 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.0.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -967,6 +967,168 @@ html{touch-action:manipulation}
   :is(.btn,.tb-btn,.icon-btn,.prep-btn,.fab,.sort-opt,.rp-tab,.rp-rg,.size-opt,.dlv,.pill-btn,.logout-btn,.dk):active{transform:none}
 }
 
+/* ── Phone app (v5.0.0): on screens ≤640px (body.ph) the app is a phone app: bottom tabs, simple order rows you
+   swipe (right = drawing, left = next stage) or hold for a menu, a full-screen order page, full-screen forms and
+   search. Glass only on the parts that float (bars, tiles, chips, sheets, +); rows and pages stay solid for
+   reading. The phone's own font. The computer layout is untouched. ── */
+#ph,.pv-page,#ph-sheet,#ph-sheet-bg,#ph-snack,.ph-bar{display:none}
+body.ph{--serif:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-family:var(--sans)}
+body.ph:not(.rp-on){overflow:hidden}
+body.ph #app>:not(#ph):not(#reports-view){display:none!important}
+body.ph.rp-on #ph{display:none}
+body.ph #ph{display:block;position:fixed;inset:0;z-index:50}
+body.ph .pv-page{display:flex}
+.pv{position:fixed;inset:0;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+.pv input,.pv textarea{-webkit-user-select:text;user-select:text}
+.pv-page{z-index:400;background:var(--ivory);transform:translateX(105%);transition:transform .34s cubic-bezier(.2,.8,.2,1);box-shadow:-10px 0 30px rgba(0,0,0,.08)}
+.pv-page.open{transform:none}.pv-page.drag{transition:none}
+#ph-search{z-index:450;transform:none;opacity:0;pointer-events:none;transition:opacity .2s}
+#ph-search.open{opacity:1;pointer-events:auto}
+.pv-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+.pv-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;min-height:calc(56px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;
+  background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid transparent;transition:border-color .2s}
+.pv-top.small{border-bottom-color:var(--glass-header-line)}
+.pv-top h2{flex:1;margin:0;text-align:center;font-size:17px;font-weight:650;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-top.small h2{opacity:1}
+.pv-top .net-pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:14px;background:var(--amber-soft);color:var(--amber)}
+.pv-top .net-pill.none{display:none}
+.ph-ib{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;color:var(--ink);flex:none;border:0;background:none}
+.ph-ib svg{width:24px;height:24px}
+.ph-big{font-size:32px;font-weight:750;letter-spacing:-.02em;margin:2px 16px 10px;line-height:1.15}
+.ph-search{display:flex;align-items:center;gap:8px;width:calc(100% - 32px);margin:0 16px 12px;height:46px;padding:0 14px;border-radius:14px;font-size:16px;color:var(--ink3);text-align:left;
+  background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.ph-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 16px 14px}
+.ph-sum button{text-align:left;padding:12px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight),var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);color:var(--ink)}
+.ph-sum b{display:block;font-size:24px;font-weight:750;line-height:1.2}.ph-sum span{font-size:13px;color:var(--ink2)}
+.ph-sum .r b{color:var(--red)}.ph-sum .a b{color:var(--amber)}.ph-sum .on{outline:2px solid var(--clay)}
+.ph-chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;scrollbar-width:none}.ph-chips::-webkit-scrollbar{display:none}
+.ph-chip{flex:none;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:var(--ink2);background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.ph-chip.on{background:var(--btn-dark);color:#fff;border-color:transparent;box-shadow:var(--btn-gloss)}
+.ph-hint{margin:0 16px 8px;font-size:13px;color:var(--ink3);text-align:center}
+.ph-sec{display:flex;justify-content:space-between;align-items:center;margin:16px 20px 6px;font-size:14px;font-weight:650;color:var(--ink2)}
+.ph-sec button{border:0;background:none;color:var(--clay);font-weight:650;font-size:14px;padding:6px 0}
+.ph-list{margin:0 16px;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--border)}
+.ph-sw{position:relative;overflow:hidden;border-top:1px solid var(--border)}.ph-sw:first-child{border-top:0}
+.ph-swbg{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:14px;font-weight:700;color:#fff;background:var(--green)}
+.ph-swbg.l{background:var(--new)}.ph-swbg span{display:flex;align-items:center;gap:6px}.ph-swbg svg{width:20px;height:20px}
+.ph-row{position:relative;display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left;border:0;background:var(--surface);color:var(--ink);touch-action:pan-y;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .15s}
+.ph-row.drag{transition:none}.ph-row.press{background:var(--ivory)}
+.ph-av{width:42px;height:42px;border-radius:21px;flex:none;display:grid;place-items:center;font-weight:700;font-size:15px;color:#fff}
+.ph-rm{flex:1;display:block;overflow:hidden}
+.ph-rt{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden}
+.ph-rt>span:first-child{overflow:hidden;text-overflow:ellipsis}
+.ph-rs{display:block;font-size:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-dot{display:inline-block;width:8px;height:8px;border-radius:4px;margin-right:5px;vertical-align:1px}
+.ph-rr{flex:none;text-align:right;font-size:13px;color:var(--ink2);display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ph-rr b{font-size:15px;color:var(--ink);font-family:var(--mono)}.ph-rr .od{color:var(--red)}
+.ph-rr i{display:flex;gap:4px;color:var(--clay)}.ph-rr i svg{width:15px;height:15px}.ph-rr i .lr{color:var(--red)}
+.ph-tag{flex:none;font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px}
+.ph-tag.new{background:var(--new);color:#fff}.ph-tag.big{background:var(--clay-soft);color:var(--clay)}.ph-tag.pl{background:var(--ivory);color:var(--ink2)}
+.ph-sk{height:68px;border-top:1px solid var(--border);background:linear-gradient(90deg,transparent,rgba(127,127,127,.12),transparent) var(--surface);background-size:200% 100%;animation:phsk 1.2s linear infinite}
+.ph-sk:first-child{border-top:0}@keyframes phsk{from{background-position:100% 0}to{background-position:-100% 0}}
+.ph-empty{padding:16px;color:var(--ink3);text-align:center;font-size:15px}
+.ph-ptr{height:0;display:grid;place-items:center;overflow:hidden;transition:height .25s}.ph-ptr.drag{transition:none}
+.ph-spin{width:22px;height:22px;border-radius:11px;border:2.5px solid var(--border);border-top-color:var(--clay)}
+.ph-ptr.go .ph-spin{animation:phsp .7s linear infinite}@keyframes phsp{to{transform:rotate(360deg)}}
+.ph-fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:18px;border:0;display:grid;place-items:center;
+  background:var(--btn-dark);color:#fff;box-shadow:var(--btn-gloss),0 10px 24px -6px rgba(0,0,0,.45);transition:bottom .3s cubic-bezier(.2,.8,.2,1),transform .15s}
+.ph-fab svg{width:28px;height:28px}
+.ph-tabs{position:fixed;left:0;right:0;bottom:0;z-index:61;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-top:1px solid var(--glass-header-line);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#ph.hide-tabs .ph-tabs{transform:translateY(100%)}#ph.hide-tabs .ph-fab{bottom:calc(20px + env(safe-area-inset-bottom))}
+.ph-tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink3)}
+.ph-tab.on{color:var(--clay)}
+.ph-tab .pill{width:58px;height:30px;border-radius:15px;display:grid;place-items:center;transition:background .2s}.ph-tab .pill svg{width:24px;height:24px}
+.ph-tab.on .pill{background:var(--clay-soft)}
+.ph-badge{position:absolute;top:2px;left:calc(50% + 8px);background:var(--red);color:#fff;font-size:11px;font-weight:700;border-radius:9px;padding:0 5px;line-height:17px;font-family:var(--mono)}
+.ph-card{margin:0 16px;padding:16px;border-radius:18px;background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight),var(--glass-shadow);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.ph-card .wl-main{font-size:24px}
+.ph-prog{display:block;height:8px;border-radius:4px;background:var(--border);overflow:hidden;margin-top:8px}.ph-prog i{display:block;height:100%;background:var(--green)}
+.ph-tick{width:32px;height:32px;border-radius:16px;border:2px solid var(--border);background:none;flex:none;display:grid;place-items:center;color:#fff}
+.ph-tick.on{background:var(--green);border-color:var(--green)}.ph-tick.na{background:var(--ink3);border-color:var(--ink3)}.ph-tick svg{width:16px;height:16px}
+.ph-seg{display:flex;background:var(--border);border-radius:18px;padding:3px;margin:0 16px}
+.ph-seg button{flex:1;height:34px;border:0;border-radius:15px;background:none;font-size:14px;font-weight:650;color:var(--ink2)}
+.ph-seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.ph-mrow{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:0;border-top:1px solid var(--border);background:var(--surface);color:var(--ink);font-size:16px;text-align:left}
+.ph-mrow:first-child{border-top:0}.ph-mrow svg{width:22px;height:22px;color:var(--ink2);flex:none}.ph-mrow span{flex:1}.ph-mrow .ph-tg{flex:none}.ph-mrow small{color:var(--ink3);font-size:13px}
+.ph-tg{width:50px;height:30px;border-radius:15px;background:var(--border);position:relative;flex:none;transition:background .2s}
+.ph-tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s var(--spring)}
+.ph-tg.on{background:var(--clay)}.ph-tg.on::after{left:23px}
+.ph-foot{font-size:12px;color:var(--ink3);text-align:center;margin:18px 16px 0;font-family:var(--mono)}
+/* search */
+.ph-sinp{flex:1;height:44px;border-radius:22px;border:1px solid var(--border);background:var(--surface);padding:0 16px;font-size:16px;outline:none;color:var(--ink);margin-right:8px}
+.ph-recent{display:flex;flex-wrap:wrap;gap:8px;margin:0 16px}
+/* order page */
+.ph-hero{padding:4px 16px 10px}
+.ph-hero small{font-size:14px;color:var(--ink3);font-weight:600}
+.ph-hero h1{font-size:28px;line-height:1.15;margin:2px 0 6px;font-weight:750;letter-spacing:-.01em}
+.ph-hero p{margin:0;color:var(--ink2);font-size:16px}
+.ph-hero .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ph-steps{display:flex;gap:6px;margin:8px 16px 4px}
+.ph-st{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-weight:650;color:var(--ink3);padding:4px 2px;line-height:1.15}
+.ph-st.done{background:var(--clay-soft);color:var(--clay);border-color:transparent}
+.ph-st.cur{background:var(--clay);color:#fff;border-color:transparent}
+.ph-st:disabled{opacity:1}
+.ph-cps{display:flex;flex-wrap:wrap;gap:8px;margin:10px 16px 0}
+.ph-acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 16px}
+.ph-act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:16px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;
+  background:var(--glass-bg);border:1px solid var(--glass-border);box-shadow:var(--glass-highlight);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur)}
+.ph-act svg{width:24px;height:24px}.ph-act.g{color:var(--green)}.ph-act.o{color:var(--clay)}.ph-act.r{color:var(--red)}.ph-act.off{opacity:.45}
+.ph-facts{margin:0 16px;border-radius:18px;background:var(--surface);border:1px solid var(--border);overflow:hidden}
+.ph-fact{display:flex;justify-content:space-between;gap:12px;padding:13px 14px;border-top:1px solid var(--border);font-size:15px}
+.ph-fact:first-child{border-top:0}.ph-fact>span{color:var(--ink2)}.ph-fact>b{font-weight:600;text-align:right}
+.ph-blk{margin:0 16px;padding:4px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--border)}
+.ph-blk .dt-item{font-size:14px;padding:10px 0}.ph-blk .dt-item:last-child{border-bottom:0}
+.ph-blk .dt-specs{font-size:15px;padding:8px 0}
+.ph-blk .tl{padding:6px 0}
+.ph-blk .pay-sum{margin:8px 0}
+.ph-link{border:0;background:none;color:var(--clay);font-weight:650;font-size:14px;padding:6px 0}
+.ph-comp{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+  background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-top:1px solid var(--glass-header-line)}
+.ph-comp input{flex:1;height:44px;border-radius:22px;border:1px solid var(--border);background:var(--surface);padding:0 16px;font-size:16px;outline:none;color:var(--ink)}
+.ph-send{width:44px;height:44px;border-radius:22px;border:0;background:var(--btn-dark);color:#fff;display:grid;place-items:center;flex:none;box-shadow:var(--btn-gloss)}
+.ph-send svg{width:20px;height:20px}
+/* sheet and snackbar */
+#ph-sheet-bg{position:fixed;inset:0;z-index:480;background:rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .25s}
+#ph-sheet-bg.open{opacity:1;pointer-events:auto}
+#ph-sheet{position:fixed;left:0;right:0;bottom:0;z-index:481;max-height:85dvh;overflow-y:auto;padding:0 16px calc(16px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;
+  background:var(--glass-bg-modal);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:0 -10px 30px rgba(0,0,0,.12);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+#ph-sheet.open{transform:none}#ph-sheet.drag{transition:none}
+body.ph #ph-sheet,body.ph #ph-sheet-bg,body.ph #ph-snack{display:block}
+.ph-grab{height:28px;display:grid;place-items:center;touch-action:none;margin:0 -16px}
+.ph-grab::before{content:'';width:40px;height:5px;border-radius:3px;background:var(--ink3);opacity:.4}
+#ph-sheet h3{margin:0 0 2px;font-size:18px}#ph-sheet p{margin:0 0 10px;color:var(--ink2);font-size:14px}
+#ph-sheet .ph-mrow{background:none;padding:14px 4px}
+#ph-sheet .ph-btns{display:flex;gap:10px;margin-top:12px}#ph-sheet .ph-btns .btn{flex:1}
+#ph-snack{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:470;display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;border-radius:14px;
+  background:#2A2520;color:#F7F2EA;font-size:15px;font-weight:550;opacity:0;transform:translateY(30px);pointer-events:none;transition:.25s cubic-bezier(.2,.8,.2,1)}
+#ph-snack.on{opacity:1;transform:none;pointer-events:auto}
+#ph-snack span{flex:1}#ph-snack button{border:0;background:none;color:#F5B38A;font-weight:750;font-size:15px;padding:8px 10px}
+body.ph #ph.hide-tabs~#ph-snack,body.ph.pg-on #ph-snack{bottom:calc(72px + env(safe-area-inset-bottom))}
+body.ph .toast{bottom:calc(150px + env(safe-area-inset-bottom))}
+/* press feedback */
+body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-mrow,.ph-tick,.ph-search,.btn,.size-opt,.type-opt,.status-opt):active{transform:scale(.95)}
+body.ph :is(.ph-ib,.ph-act,.ph-chip,.ph-sum button,.ph-st,.ph-fab,.ph-tab,.ph-send,.ph-tick,.ph-search){transition:transform .15s var(--spring)}
+/* full-screen forms on phones: the order form and the cut list, with × and Save on top */
+body.ph .ph-bar{display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:20;margin:0 -16px;padding:env(safe-area-inset-top) 8px 0;min-height:calc(56px + env(safe-area-inset-top));
+  background:var(--glass-bg-header);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--glass-header-line)}
+.ph-bar b{flex:1}
+.ph-save{height:40px;padding:0 20px;border-radius:20px;border:0;background:var(--btn-dark);color:#fff;font-weight:650;font-size:15px;box-shadow:var(--btn-gloss)}
+body.ph :is(#project-modal,#cut-modal) .modal{max-width:none;width:100%;height:100dvh;max-height:none;border-radius:0;padding:0 16px calc(var(--kb,0px) + 40px);border:0;transform:none;scroll-padding-top:80px}
+body.ph :is(#project-modal,#cut-modal) .modal-handle{display:none}
+body.ph :is(#project-modal,#cut-modal) .modal-title{font-size:28px;font-weight:750;margin:10px 0 12px;letter-spacing:-.01em}
+body.ph :is(#project-modal,#cut-modal).modal-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.ph #project-modal .modal-actions .btn-primary,body.ph #cut-modal .modal-actions .btn-primary{display:none}
+body.ph :is(#project-modal,#cut-modal) .modal-actions{flex-wrap:wrap}
+body.ph .modal :is(input,select,textarea){font-size:16px!important}   /* 16px: iPhone doesn't zoom into the box */
+body.ph .modal .field>label,body.ph .modal .fl{font-size:13px}
+body.ph .modal{-webkit-user-select:none;user-select:none}
+body.ph .modal :is(input,textarea){-webkit-user-select:text;user-select:text}
+.due-chips{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}
+body.ph .due-chips{display:flex}
+.due-chips button{height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:650;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.pv-page,#ph-sheet,#ph-snack,.ph-row,.ph-tabs,.ph-fab{transition:none}.ph-sk,.ph-ptr.go .ph-spin{animation:none}}
+
 /* ── Night mode (v4.10.0): the same liquid glass on a deep warm background. Only when <html data-theme="dark">
    (Auto follows the device, or Light / Dark chosen in Settings). Prints and the workshop tablet stay light. ── */
 :root[data-theme="dark"]{
@@ -995,6 +1157,8 @@ html{touch-action:manipulation}
   --blob-orange-2:rgba(214,110,58,.32); --blob-green-2:rgba(76,150,104,.32); --blob-blue-2:rgba(84,124,190,.32);
 }
 [data-theme="dark"] body{background:#16130F}
+[data-theme="dark"] :is(.ph-chip.on,.ph-save,.ph-send,.ph-fab){color:#1A1812}   /* phone app: light buttons, dark text */
+[data-theme="dark"] #ph-snack{background:#EDE6DA;color:#1C1915}[data-theme="dark"] #ph-snack button{color:#B85C2E}
 [data-theme="dark"] ::-webkit-scrollbar-thumb{background:#4A4237}
 /* Light-on-dark primary buttons, the + buttons and the active chips */
 [data-theme="dark"] :is(.btn-primary,.tb-btn.tb-new,.sort-opt.on,.fab){color:#16130F}
@@ -1062,7 +1226,7 @@ html{touch-action:manipulation}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v4.17.1</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1153,7 +1317,19 @@ html{touch-action:manipulation}
   <button class="fab" id="fab-btn" aria-label="New order" onclick="openAddModal()">
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
   </button>
+
+  <!-- Phone app (v5.0.0): shown instead of the above on screens up to 640px -->
+  <div id="ph">
+    <section class="pv" id="ph-home"></section>
+    <button class="ph-fab" id="ph-fab" aria-label="New order" onclick="openAddModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <nav class="ph-tabs" id="ph-tabs" aria-label="Main"></nav>
+  </div>
 </div>
+<section class="pv pv-page" id="ph-order" aria-label="Order"></section>
+<section class="pv pv-page" id="ph-search" aria-label="Search"></section>
+<div id="ph-sheet-bg" onclick="phCloseSheet()"></div>
+<div id="ph-sheet" role="dialog" aria-modal="true"></div>
+<div id="ph-snack" role="status" aria-live="polite"></div>
 
 <!-- OVERVIEW SHEET -->
 <div class="modal-backdrop" id="stats-sheet-backdrop" onclick="closeStats()">
@@ -1183,6 +1359,7 @@ html{touch-action:manipulation}
 <!-- ADD / EDIT MODAL -->
 <div class="modal-backdrop" id="project-modal">
   <div class="modal">
+    <div class="ph-bar"><button class="ph-ib" type="button" aria-label="Close" onclick="phCloseForm('project-modal')"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b></b><button class="ph-save" type="button" onclick="saveProject()">Save</button></div>
     <div class="modal-handle"></div>
     <div class="modal-title spaced" id="modal-title">New Order</div>
 
@@ -1207,7 +1384,7 @@ html{touch-action:manipulation}
           <div class="field ac-wrap"><label>Project / Client Name *</label><input type="text" id="f-client" placeholder="e.g. Sharma ji — Bedroom Set" autocomplete="off"><div class="ac-list" id="ac-list" role="listbox"></div></div>
           <div class="field"><label>Client Phone</label><input type="tel" id="f-phone" placeholder="9XXXXXXXXX"></div>
           <div class="field"><label>Order Date *</label><input type="date" id="f-date"></div>
-          <div class="field"><label>Deadline Date *</label><input type="date" id="f-deadline" oninput="updateEarliest()"><div class="wl-early" id="f-early"></div></div>
+          <div class="field"><label>Deadline Date *</label><input type="date" id="f-deadline" oninput="updateEarliest()"><div class="due-chips"><button type="button" onclick="phDueChip(7)">+7 days</button><button type="button" onclick="phDueChip(15)">+15</button><button type="button" onclick="phDueChip(30)">+30</button></div><div class="wl-early" id="f-early"></div></div>
           <div class="field wide"><label>Project Description</label><input type="text" id="f-item" placeholder="Brief description of the work"></div>
           <div class="field adm-only"><label>Total Amount (₹)</label><input type="number" id="f-amount" placeholder="0"></div>
           <div class="field adm-only"><label>Advance Received (₹)</label><input type="number" id="f-advance" placeholder="0"></div>
@@ -1371,6 +1548,7 @@ html{touch-action:manipulation}
 <!-- CUT LIST (woodwork) — the workshop tablet shows it at /cut/ -->
 <div class="modal-backdrop" id="cut-modal">
   <div class="modal">
+    <div class="ph-bar"><button class="ph-ib" type="button" aria-label="Close" onclick="phCloseForm('cut-modal')"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b></b><button class="ph-save" type="button" onclick="saveCutList()">Save list</button></div>
     <div class="modal-handle"></div>
     <div class="modal-title" id="cut-title">Cut List</div>
     <div class="modal-sub" id="cut-sub"></div>
@@ -1414,7 +1592,7 @@ import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.
 import { getAuth, signInWithEmailAndPassword, signOut as fbSignOut, onAuthStateChanged, createUserWithEmailAndPassword }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, deleteDoc, doc,
-  onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, terminate, arrayUnion, increment, getDocs }
+  onSnapshot, query, orderBy, serverTimestamp, runTransaction, writeBatch, terminate, arrayUnion, arrayRemove, increment, getDocs }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // ── YOUR FIREBASE CONFIG ──
@@ -1466,7 +1644,7 @@ Object.assign(window, {
   _auth:auth, _db:db, _ADMIN_EMAILS:ADMIN_EMAILS, _DESIGNER_EMAILS:DESIGNER_EMAILS,
   _fbSignOut:fbSignOut, _signInWithEmailAndPassword:signInWithEmailAndPassword,
   _collection:collection, _addDoc:addDoc, _updateDoc:updateDoc, _setDoc:setDoc,
-  _deleteDoc:deleteDoc, _doc:doc, _onSnapshot:onSnapshot, _arrayUnion:arrayUnion, _increment:increment,
+  _deleteDoc:deleteDoc, _doc:doc, _onSnapshot:onSnapshot, _arrayUnion:arrayUnion, _arrayRemove:arrayRemove, _increment:increment,
   _query:query, _orderBy:orderBy, _serverTimestamp:serverTimestamp
 });
 
@@ -1632,7 +1810,7 @@ function listenProjects() {
     window._net.fromCache = !!snap.metadata?.fromCache;
     updateNetBadge();
     if (_projLoaded && snap.docChanges && !snap.docChanges().length) return;   // only the sync state changed
-    clearTimeout(_projTimer); _projLoaded = true;
+    clearTimeout(_projTimer); _projLoaded = true; window._projLoaded = true;
     window._projects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderProjects(); updateStats();
     backfillOrderNos();
@@ -1862,7 +2040,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v4.17.1';
+const APP_VERSION = 'v5.0.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2190,6 +2368,7 @@ function updateNetBadge() {
   el.querySelector('.nb-t').textContent = txt;
   el.querySelector('.nb-n').textContent = n || '';
   el.title = txt;
+  if (typeof phUpdateNet === 'function') phUpdateNet();
 }
 function netInfo() {
   const n = netWaiting();
@@ -2740,6 +2919,7 @@ setMoneyBtn();
 
 function renderProjects() {
   updateKpiStrip();
+  if (typeof phRender === 'function') phRender();   // the phone app (v5.0.0) shows the same data
   if (window._odId) renderOrderModal();   // an open order view follows live changes (e.g. a delivery tick)
   const list = document.getElementById('projects-list');
   const tf   = window._typeFilter;
@@ -2839,6 +3019,7 @@ const LAYERS = {
   'pay-modal': () => closePayModal(), 'status-modal': () => closeStatusModal(), 'order-modal': () => closeOrderModal(),
   'settings-modal': () => closeSettingsModal(), 'stats-sheet-backdrop': () => closeStats(),
   'reports-view': () => closeReports(),
+  'ph-sheet': () => phCloseSheet(), 'ph-search': () => document.getElementById('ph-search').classList.remove('open'), 'ph-order': () => phCloseOrder(),
 };
 const layerOpen = id => { const el = document.getElementById(id); return !!el && (id === 'reports-view' ? el.style.display === 'block' : el.classList.contains('open')); };
 let layerStack = [], guardOn = false;
@@ -3375,6 +3556,7 @@ function setHash(h) { try { history.replaceState(null, '', location.pathname + l
 function openReports() {
   if (!window._isAdmin) return;
   window._reportsOpen = true;
+  document.body.classList.add('rp-on');
   setHash('#reports');
   document.querySelector('.kpi-strip').style.display = 'none';
   document.querySelector('.list-wrap').style.display = 'none';
@@ -3386,6 +3568,7 @@ function openReports() {
 }
 function closeReports() {
   window._reportsOpen = false;
+  document.body.classList.remove('rp-on');
   setHash('');
   document.querySelector('.kpi-strip').style.display = '';
   document.querySelector('.list-wrap').style.display = '';
@@ -4735,6 +4918,527 @@ function addActivityLog(id) {
   // Added to the list, never replacing it, so notes from two phones offline are both kept
   fsDone(_updateDoc(_doc(_db, 'projects', id), { activityLog: _arrayUnion(entry), updatedAt: _serverTimestamp() }), 'Note added ✓');
 }
+
+// ── Phone app (v5.0.0) ──
+// On screens ≤640px (body.ph) the orders show in a phone shell (#ph): bottom tabs, rows you swipe or hold, a
+// full-screen order page (#ph-order), search (#ph-search), sheets (#ph-sheet) and an Undo bar (#ph-snack).
+// Everything reads window._projects and writes through the same Firestore calls as the cards, so the computer
+// view and the phone always agree. The computer layout is untouched.
+const PH_ICO = {
+  orders: '<path d="M4 6h16M4 12h16M4 18h10"/>', pen: '<path d="M4 20l1-4L16 5a2 2 0 0 1 3 3L8 19l-4 1Z"/>',
+  saw: '<path d="M3.5 15 14 4.5h5.5V10L9 20.5H3.5Z"/><path d="M6.5 15.5l1.5 1.5M9 13l1.5 1.5M11.5 10.5 13 12"/>',
+  more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  phone: '<path d="M5 4h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 5.1 5.1l1.4-2.3L19 14.5V18a2 2 0 0 1-2 2A13 13 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  folder: '<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2.2H19a1.5 1.5 0 0 1 1.5 1.5v7.8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5Z"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7-7-3Z"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', next: '<path d="M5 12h14M13 6l6 6-6 6"/>', pause: '<path d="M8 5v14M16 5v14"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', chart: '<path d="M5 19V10M12 19V5M19 19v-7"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  eye: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>', edit: '<path d="M4 20 4.8 16.2 15.6 5.4a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L7.8 19.2 4 20Z"/>',
+  rupee: '<path d="M7 5h10M7 9h10M8 5c5 0 6 8 0 8h-1l7 7"/>', print: '<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><path d="M7 14h10v6H7Z"/>',
+  box: '<path d="M3.5 8 12 3.5 20.5 8 12 12.5 3.5 8Z"/><path d="M3.5 8v9L12 21l8.5-4V8M12 12.5V21"/>', ruler: '<rect x="3" y="7.5" width="18" height="9" rx="1.6"/><path d="M7 7.5v3M11 7.5v4.5M15 7.5v3"/>',
+};
+const phI = (k, s = 24) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PH_ICO[k]}</svg>`;
+const isPh = () => document.body.classList.contains('ph');
+const PH_STAGES = ['Order taken', 'In progress', 'Finishing', 'Ready', 'Delivered'];
+const PH_STAGE_C = ['#9C9483', '#3F6FB0', '#7A4FA0', '#B0862E', '#2E7D4F'];
+const phCanDraw = () => window._isAdmin || window._isDesigner;
+const phCanStage = () => !!window._isAdmin;
+const phLs = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
+window._ph = { tab: 'orders', filter: 'all', order: null, recent: phLs('af-ph-recent') || [], seen: phLs('af-ph-seen') || [], holdOpen: false };
+const phP = id => (window._projects || []).find(x => x.id === id);
+const phSec = p => sectionOf(p) || SECTIONS[0];
+const phInitials = s => String(s || '?').replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+const phDue = p => { if (!p.deadline || isDelivered(p)) return ''; const d = daysLeft(p.deadline); return d < 0 ? `<b class="od">${-d}d</b>late` : d === 0 ? '<b>Today</b>' : `<b>${d}d</b>`; };
+const phDrawState = p => p.drawingNA ? 'na' : p.drawingDone ? 'done' : 'pending';
+
+function phSetMode() {
+  const on = matchMedia(PHONE).matches;
+  if (on === isPh()) return;
+  document.body.classList.toggle('ph', on);
+  if (on) phRender(); else { phCloseSheet(); document.getElementById('ph-order').classList.remove('open'); document.getElementById('ph-search').classList.remove('open'); }
+}
+addEventListener('resize', phSetMode);
+
+// ── Undo bar ──
+let _phSnackT;
+function phSnack(text, undo) {
+  if (!isPh()) { showToast(text); return; }
+  haptic(10);
+  const el = document.getElementById('ph-snack');
+  el.innerHTML = `<span>${escHtml(text)}</span>${undo ? '<button type="button">Undo</button>' : ''}`;
+  if (undo) el.querySelector('button').onclick = () => { undo(); el.classList.remove('on'); haptic(20); };
+  el.classList.add('on'); clearTimeout(_phSnackT); _phSnackT = setTimeout(() => el.classList.remove('on'), 4500);
+}
+
+// ── Writes (the same fields as the cards; each can be undone from the bar) ──
+function phSetDrawing(p, st, msg) {
+  const old = phDrawState(p);
+  const w = s => _updateDoc(_doc(_db, 'projects', p.id), { drawingDone: s === 'done', drawingNA: s === 'na', updatedAt: _serverTimestamp() });
+  fsDone(w(st));
+  phSnack(msg || (st === 'done' ? 'Drawing done \u2713 \u00B7 ' + p.client : st === 'na' ? 'No drawing needed' : 'Drawing pending'), () => fsDone(w(old)));
+}
+function phToggleDrawing(id) { const p = phP(id); if (!p || !phCanDraw()) return; phSetDrawing(p, phDrawState(p) === 'done' ? 'pending' : 'done'); }
+function phStagePatch(p, st) {
+  const patch = { status: st, updatedAt: _serverTimestamp() };
+  if (st === 4 && !isDelivered(p)) patch.deliveredAt = todayYmd();
+  else if (st !== 4 && isDelivered(p)) patch.deliveredAt = '';
+  return patch;
+}
+function phSetStage(id, st, ask = true) {
+  const p = phP(id); if (!p || !phCanStage() || (p.status ?? 0) === st) return;
+  const go = () => {
+    const old = p.status ?? 0, oldDl = p.deliveredAt || '';
+    fsDone(_updateDoc(_doc(_db, 'projects', id), phStagePatch(p, st)));
+    phSnack(`#${p.orderNo || ''} ${p.client} \u2192 ${PH_STAGES[st]}`, () => fsDone(_updateDoc(_doc(_db, 'projects', id), { status: old, deliveredAt: oldDl, updatedAt: _serverTimestamp() })));
+  };
+  if (st === 4 && ask) phConfirm(`Mark #${p.orderNo || ''} ${p.client} delivered?`, 'It leaves the running list. Delivering every item is in the order page.', 'Mark delivered', go);
+  else go();
+}
+function phNextStage(id) { const p = phP(id); if (!p) return; const s = p.status ?? 0; if (s >= 4) { phSnack('Already delivered'); return; } phSetStage(id, s + 1); }
+function phSetHold(id, on) {
+  const p = phP(id); if (!p || !window._isAdmin) return;
+  fsDone(_updateDoc(_doc(_db, 'projects', id), { onHold: on, updatedAt: _serverTimestamp() }));
+  phSnack(on ? 'Put on hold' : 'Back from hold', () => fsDone(_updateDoc(_doc(_db, 'projects', id), { onHold: !on, updatedAt: _serverTimestamp() })));
+}
+function phSetCarpenter(id, name) {
+  const p = phP(id); if (!p || !window._isAdmin) return;
+  const v = p.carpenter === name ? '' : name;
+  fsDone(_updateDoc(_doc(_db, 'projects', id), { carpenter: v, updatedAt: _serverTimestamp() }), v ? 'Carpenter: ' + v : 'Carpenter cleared');
+}
+
+// ── Sheets ──
+function phOpenSheet(html) {
+  haptic(8);
+  document.getElementById('ph-snack').classList.remove('on');
+  const s = document.getElementById('ph-sheet');
+  s.innerHTML = '<div class="ph-grab" id="ph-grab"></div>' + html;
+  s.classList.add('open'); document.getElementById('ph-sheet-bg').classList.add('open');
+  phDragDown(document.getElementById('ph-grab'), s, phCloseSheet);
+}
+function phCloseSheet() { const s = document.getElementById('ph-sheet'); s.classList.remove('open'); s.style.transform = ''; document.getElementById('ph-sheet-bg').classList.remove('open'); }
+function phConfirm(title, text, yes, fn) {
+  window._phYes = () => { phCloseSheet(); fn(); };
+  phOpenSheet(`<h3>${escHtml(title)}</h3>${text ? `<p>${escHtml(text)}</p>` : ''}<div class="ph-btns"><button class="btn btn-ghost" onclick="phCloseSheet()">Cancel</button><button class="btn btn-primary" onclick="_phYes()">${escHtml(yes)}</button></div>`);
+}
+function phDragDown(handle, el, close) {
+  let y0 = null, d = 0;
+  handle.addEventListener('pointerdown', e => { y0 = e.clientY; d = 0; handle.setPointerCapture(e.pointerId); el.classList.add('drag'); });
+  handle.addEventListener('pointermove', e => { if (y0 === null) return; d = Math.max(0, e.clientY - y0); el.style.transform = `translateY(${d}px)`; });
+  const up = () => { if (y0 === null) return; y0 = null; el.classList.remove('drag'); el.style.transform = ''; if (d > 90) close(); };
+  handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+}
+function phRowMenu(id) {
+  const p = phP(id); if (!p) return;
+  const ds = phDrawState(p), st = p.status ?? 0, rows = [];
+  if (p.phone) rows.push(`<a class="ph-mrow" href="tel:${escHtml(p.phone)}" onclick="phCloseSheet()">${phI('phone')}<span>Call ${escHtml(p.phone)}</span></a>`);
+  if (phCanDraw() && drawingRelevant(p)) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phToggleDrawing('${id}')">${phI('pen')}<span>${ds === 'done' ? 'Mark drawing pending' : 'Drawing done'}</span></button>`);
+  if (phCanStage() && st < 4) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phNextStage('${id}')">${phI('next')}<span>Move to ${PH_STAGES[st + 1]}</span></button>`);
+  if (hasCutList(p.projectType) && (window._isAdmin || (window._isDesigner && !window._cutlists?.[id]))) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openCutModal('${id}')">${phI('saw')}<span>${window._cutlists?.[id] ? 'Cut list' : 'Make the cut list'}</span></button>`);
+  if (window._isAdmin) {
+    rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openEditModal('${id}')">${phI('edit')}<span>Edit order</span></button>`);
+    rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phSetHold('${id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>`);
+  }
+  phOpenSheet(`<h3>${escHtml(p.client)}</h3><p>#${p.orderNo || '—'} \u00B7 ${PH_STAGES[Math.min(st, 4)]}${p.deadline && !isDelivered(p) ? ' \u00B7 due ' + fmtFull(p.deadline) : ''}</p>${rows.join('') || '<p>Nothing to do here.</p>'}`);
+}
+
+// ── Rows: tap opens the order, swipe right = drawing, swipe left = next stage, hold = menu ──
+function phRow(p) {
+  const sec = phSec(p), st = Math.min(p.status ?? 0, 4);
+  const tags = (isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : '') + (jobSize(p) === 'b' && !isDelivered(p) ? '<span class="ph-tag big">BIG</span>' : '')
+    + (byDesigner(p) && !isDelivered(p) ? '<span class="ph-tag pl">\u{1F3A8}</span>' : '') + (p.bot && !isDelivered(p) ? '<span class="ph-tag pl">\u{1F916}</span>' : '');
+  const flags = (needsDrawing(p) ? `<span title="Drawing pending">${phI('pen', 15)}</span>` : '') + (window._wl?.lateIds?.has(p.id) ? `<span class="lr" title="Late risk">${phI('clock', 15)}</span>` : '');
+  const sub = p.onHold ? 'On hold' : PH_STAGES[st];
+  return `<div class="ph-sw" data-id="${p.id}"><div class="ph-swbg"></div><button class="ph-row" type="button">
+    <span class="ph-av" style="background:${sec.color}">${escHtml(phInitials(p.client))}</span>
+    <span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span>${tags}</span>
+      <span class="ph-rs"><span class="ph-dot" style="background:${p.onHold ? '#9C7A1E' : PH_STAGE_C[st]}"></span>${sub} \u00B7 #${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
+    <span class="ph-rr">${phDue(p)}${flags ? `<i>${flags}</i>` : ''}</span></button></div>`;
+}
+function phBindRow(w) {
+  const r = w.querySelector('.ph-row'), bg = w.querySelector('.ph-swbg'), id = w.dataset.id;
+  let x0 = 0, y0 = 0, dx = 0, mode = '', lp = 0, moved = false, fired = false, armed = false;
+  r.addEventListener('pointerdown', e => {
+    x0 = e.clientX; y0 = e.clientY; dx = 0; mode = ''; moved = false; fired = false; r.classList.add('press');
+    lp = setTimeout(() => { if (!moved) { fired = true; r.classList.remove('press'); haptic(30); phRowMenu(id); } }, 480);
+  });
+  r.addEventListener('pointermove', e => {
+    const mx = e.clientX - x0, my = e.clientY - y0, p = phP(id);
+    if (!mode && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+      moved = true; clearTimeout(lp); r.classList.remove('press');
+      mode = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y';
+      if (mode === 'x') { try { r.setPointerCapture(e.pointerId); } catch {} r.classList.add('drag'); }
+    }
+    if (mode !== 'x' || !p) return;
+    const canR = phCanDraw() && drawingRelevant(p), canL = phCanStage() && (p.status ?? 0) < 4;
+    dx = Math.max(canL ? -140 : 0, Math.min(canR ? 140 : 0, mx));
+    r.style.transform = `translateX(${dx}px)`;
+    bg.classList.toggle('l', dx < 0);
+    bg.innerHTML = dx > 0 ? `<span>${phI('check', 20)}${phDrawState(p) === 'done' ? 'Drawing pending' : 'Drawing done'}</span><span></span>`
+      : dx < 0 ? `<span></span><span>${PH_STAGES[(p.status ?? 0) + 1]} ${phI('next', 20)}</span>` : '';
+    if (Math.abs(dx) > 80 && !armed) { armed = true; haptic(8); } else if (Math.abs(dx) <= 80) armed = false;
+  });
+  const end = () => {
+    clearTimeout(lp); r.classList.remove('press', 'drag');
+    if (mode === 'x') {
+      r.style.transform = '';
+      if (dx > 80) setTimeout(() => phToggleDrawing(id), 160);
+      else if (dx < -80) setTimeout(() => phNextStage(id), 160);
+    }
+    armed = false;
+  };
+  r.addEventListener('pointerup', end);
+  r.addEventListener('pointercancel', end);
+  r.addEventListener('click', e => { if (moved || fired) { e.preventDefault(); return; } phOpenOrder(id, r.querySelector('.ph-av')); });
+  r.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// ── Home (tabs) ──
+const phTop = (title, left, right) => `<div class="pv-top">${left || '<span style="width:44px"></span>'}<h2>${escHtml(title)}</h2>${right || '<span style="width:44px"></span>'}</div>`;
+function phNetPill() {
+  const n = typeof netWaiting === 'function' ? netWaiting() : 0, off = !navigator.onLine;
+  return off ? `Offline${n ? ' \u00B7 ' + n : ''}` : n ? `Syncing ${n}\u2026` : '';
+}
+function phUpdateNet() { const el = document.getElementById('ph-net'); if (!el) return; const t = phNetPill(); el.textContent = t; el.classList.toggle('none', !t); }
+function phBindScroll(v, hideTabs) {
+  const sc = v.querySelector('.pv-scroll'), top = v.querySelector('.pv-top'), ph = document.getElementById('ph'); let last = 0;
+  if (!sc) return;
+  sc.onscroll = () => {
+    top?.classList.toggle('small', sc.scrollTop > 40);
+    if (!hideTabs) return;
+    const d = sc.scrollTop - last;
+    if (sc.scrollTop < 60 || d < -6) ph.classList.remove('hide-tabs'); else if (d > 6) ph.classList.add('hide-tabs');
+    last = sc.scrollTop;
+  };
+}
+function phBindPull(sc) {
+  const p = sc.querySelector('.ph-ptr'); if (!p) return;
+  let y0 = null, d = 0, buzzed = false;
+  sc.addEventListener('touchstart', e => { y0 = sc.scrollTop <= 0 ? e.touches[0].clientY : null; d = 0; buzzed = false; }, { passive: true });
+  sc.addEventListener('touchmove', e => {
+    if (y0 === null) return; d = e.touches[0].clientY - y0;
+    if (d <= 0) { p.style.height = '0'; return; }
+    if (e.cancelable) e.preventDefault();
+    p.classList.add('drag'); p.style.height = Math.min(80, d * .45) + 'px'; p.firstChild.style.transform = `rotate(${d * 2}deg)`;
+    if (d * .45 > 60 && !buzzed) { buzzed = true; haptic(8); }
+  }, { passive: false });
+  sc.addEventListener('touchend', () => {
+    if (y0 === null) return; y0 = null; p.classList.remove('drag');
+    if (d * .45 > 60) {
+      p.style.height = '56px'; p.classList.add('go');
+      if (typeof fetchCapacity === 'function' && window._isAdmin) fetchCapacity(true);
+      if (typeof sendCutQueue === 'function') sendCutQueue();
+      setTimeout(() => { p.classList.remove('go'); p.style.height = '0'; phSnack(navigator.onLine ? 'Up to date' : 'Offline: showing what is saved on this phone'); }, 800);
+    } else p.style.height = '0';
+  });
+}
+const PH_FILTERS = () => [['all', 'All'], ...SECTIONS.map(s => [s.id, s.id === 'sec-ply' ? 'Plywood & Others' : s.label.replace(' Work', '').replace(' Supply', '')]), ['ready', 'Ready'], ['hold', 'On hold']];
+function phOrdersHtml() {
+  const all = (window._projects || []).filter(p => !isArchived(p)), f = window._ph.filter;
+  if (!window._projLoaded && !all.length) return `<div class="ph-list">${'<div class="ph-sk"></div>'.repeat(7)}</div>`;
+  const sorted = arr => bySize(sortList(arr));
+  const block = (title, list, extra = '') => list.length ? `<div class="ph-sec"><span>${title}</span><span>${extra || list.length}</span></div><div class="ph-list">${list.map(phRow).join('')}</div>` : '';
+  if (f === 'overdue' || f === 'week') {
+    const list = all.filter(p => !isDelivered(p) && !p.onHold && p.deadline && (f === 'overdue' ? daysLeft(p.deadline) < 0 : daysLeft(p.deadline) >= 0 && daysLeft(p.deadline) <= 7))
+      .sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)));
+    return block(f === 'overdue' ? 'Overdue' : 'Due in the next 7 days', list) || '<div class="ph-empty">Nothing here \u2713</div>';
+  }
+  if (f === 'ready') return block('Ready to deliver', sorted(all.filter(isReady))) || '<div class="ph-empty">No orders are ready</div>';
+  if (f === 'hold') return block('On hold', sorted(all.filter(p => isOnHold(p) && !isDelivered(p)))) || '<div class="ph-empty">No orders on hold</div>';
+  const secs = f === 'all' ? SECTIONS : SECTIONS.filter(s => s.id === f);
+  let html = secs.map(s => block(s.label, sorted(all.filter(p => isActive(p) && s.match(p))))).join('');
+  if (f === 'all') {
+    html += block('Ready to deliver', sorted(all.filter(isReady)));
+    const hold = all.filter(p => isOnHold(p) && !isDelivered(p));
+    if (hold.length) html += window._ph.holdOpen ? `<div class="ph-sec"><span>On hold</span><button onclick="_ph.holdOpen=false;phRender()">Hide</button></div><div class="ph-list">${sorted(hold).map(phRow).join('')}</div>`
+      : `<div class="ph-sec"><span>On hold \u00B7 ${hold.length}</span><button onclick="_ph.holdOpen=true;phRender()">Show</button></div>`;
+  }
+  return html || '<div class="ph-empty">No orders here</div>';
+}
+function phHomeHtml() {
+  const t = window._ph.tab, all = (window._projects || []).filter(p => !isArchived(p));
+  const net = `<span class="net-pill none" id="ph-net" onclick="netInfo()"></span>`;
+  if (t === 'orders') {
+    const od = all.filter(p => !isDelivered(p) && !p.onHold && p.deadline && daysLeft(p.deadline) < 0).length;
+    const wk = all.filter(p => !isDelivered(p) && !p.onHold && p.deadline && daysLeft(p.deadline) >= 0 && daysLeft(p.deadline) <= 7).length;
+    const dr = all.filter(needsDrawing).length, f = window._ph.filter;
+    const hint = (phCanDraw() || phCanStage()) && !phLs('af-ph-swiped') ? `<p class="ph-hint">Swipe a row \u2192 ${phCanDraw() ? 'drawing done' : ''}${phCanDraw() && phCanStage() ? ' \u00B7 ' : ''}${phCanStage() ? '\u2190 next stage' : ''} \u00B7 hold for more</p>` : '';
+    return phTop('Orders', `<button class="ph-ib" aria-label="Search" onclick="phOpenSearch()">${phI('search')}</button>`, `${net}<button class="ph-ib" aria-label="More" onclick="phTab('more')">${phI('more')}</button>`)
+      + `<div class="pv-scroll"><div class="ph-ptr"><div class="ph-spin"></div></div><div class="ph-big">Orders</div>
+      <button class="ph-search" onclick="phOpenSearch()">${phI('search', 20)}<span>Search client, #number or phone</span></button>
+      <div class="ph-sum"><button class="r ${f === 'overdue' ? 'on' : ''}" onclick="phFilter('overdue')"><b>${od}</b><span>Overdue</span></button>
+        <button class="a ${f === 'week' ? 'on' : ''}" onclick="phFilter('week')"><b>${wk}</b><span>Due this week</span></button>
+        <button onclick="phTab('drawings')"><b>${dr}</b><span>Drawings</span></button></div>
+      <div class="ph-chips">${PH_FILTERS().map(([k, l]) => `<button class="ph-chip ${f === k ? 'on' : ''}" onclick="phFilter('${k}')">${escHtml(l)}</button>`).join('')}</div>
+      ${hint}${phOrdersHtml()}<p class="ph-foot">Amar Furniture \u00B7 ${APP_VERSION}</p></div>`;
+  }
+  if (t === 'drawings') {
+    const ds = all.filter(p => drawingRelevant(p) && !p.drawingNA);
+    const pend = sortByDeadline(ds.filter(p => !p.drawingDone)), done = sortByDeadline(ds.filter(p => p.drawingDone));
+    const row = p => `<div class="ph-row">${phCanDraw() ? `<button class="ph-tick ${p.drawingDone ? 'on' : ''}" aria-label="${p.drawingDone ? 'Mark drawing pending' : 'Drawing done'}" onclick="phToggleDrawing('${p.id}')">${phI('check', 16)}</button>` : ''}
+      <span class="ph-rm" onclick="phOpenOrder('${p.id}')"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span>${isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : ''}</span><span class="ph-rs">#${p.orderNo || '—'}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span>
+      <span class="ph-rr" onclick="phOpenOrder('${p.id}')">${phDue(p)}</span></div>`;
+    return phTop('Drawings', '', net) + `<div class="pv-scroll"><div class="ph-big">Drawings</div>
+      <div class="ph-sec"><span>To draw</span><span>${pend.length}</span></div><div class="ph-list">${pend.map(row).join('') || '<div class="ph-empty">All drawings are done \u2713</div>'}</div>
+      ${done.length ? `<div class="ph-sec"><span>Done</span><span>${done.length}</span></div><div class="ph-list">${done.map(row).join('')}</div>` : ''}
+      ${phCanDraw() ? '<p class="ph-hint" style="margin-top:14px">Tap the circle when a drawing is done.</p>' : ''}</div>`;
+  }
+  if (t === 'workshop') {
+    const cuts = all.filter(p => !isDelivered(p) && window._cutlists?.[p.id]?.pieces?.length).map(p => {
+      const ps = window._cutlists[p.id].pieces, n = ps.reduce((s, x) => s + (parseFloat(x.qty) || 1), 0), d = ps.filter(x => x.done).reduce((s, x) => s + (parseFloat(x.qty) || 1), 0);
+      return { p, n: Math.round(n * 100) / 100, d: Math.round(d * 100) / 100 };
+    }).sort((a, b) => (b.d / b.n) - (a.d / a.n));
+    return phTop('Workshop', '', net) + `<div class="pv-scroll"><div class="ph-big">Workshop</div>
+      ${window._isAdmin ? `<div class="ph-card wl-card m-wl" style="display:block">${wlHtml(true)}</div>` : ''}
+      <div class="ph-sec"><span>Cut lists</span><span>${cuts.length}</span></div>
+      <div class="ph-list">${cuts.map(({ p, n, d }) => `<button class="ph-row" onclick="phOpenOrder('${p.id}')"><span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client)}</span></span>
+        <span class="ph-rs">#${p.orderNo || '—'} \u00B7 Cut ${d} of ${n} Nos</span><span class="ph-prog"><i style="width:${n ? d / n * 100 : 0}%"></i></span></span></button>`).join('') || '<div class="ph-empty">No cut lists running</div>'}</div>
+      ${window._isAdmin ? `<div class="ph-sec"><span></span></div><div class="ph-list"><button class="ph-mrow" onclick="_leaveTo('/cut/')">${phI('saw')}<span>Open the workshop tablet page</span></button></div>` : ''}</div>`;
+  }
+  const role = document.getElementById('role-badge')?.textContent || '';
+  const rows = [];
+  if (window._isAdmin) {
+    rows.push(`<button class="ph-mrow" onclick="toggleMoney();phRender()">${phI('eye')}<span>Show amounts</span><span class="ph-tg ${window._showMoney ? 'on' : ''}"></span></button>`);
+    rows.push(`<button class="ph-mrow" onclick="openReports()">${phI('chart')}<span>Reports</span></button>`);
+  }
+  rows.push(`<button class="ph-mrow" onclick="openStats()">${phI('grid')}<span>Overview</span></button>`);
+  if (window._isAdmin) {
+    rows.push(`<button class="ph-mrow" onclick="_leaveTo('/cut/')">${phI('saw')}<span>Cutting list (workshop)</span></button>`);
+    rows.push(`<button class="ph-mrow" onclick="openSettingsModal()">${phI('gear')}<span>Settings</span></button>`);
+  }
+  rows.push(`<button class="ph-mrow" onclick="signOut()">${phI('out')}<span>Log out</span><small>${escHtml(window._currentUser?.email || '')}</small></button>`);
+  return phTop('More', '', net) + `<div class="pv-scroll"><div class="ph-big">More</div>
+    <div class="ph-sec"><span>Appearance</span></div><div class="ph-seg theme-seg">${themeButtons()}</div>
+    <div class="ph-sec"><span>${escHtml(role)}</span></div><div class="ph-list">${rows.join('')}</div>
+    <p class="ph-foot">Amar Furniture \u00B7 Order Tracker ${APP_VERSION}</p></div>`;
+}
+function phRender() {
+  if (!isPh()) return;
+  const v = document.getElementById('ph-home'), sc = v.querySelector('.pv-scroll'), y = sc ? sc.scrollTop : 0, keepTab = v.dataset.tab === window._ph.tab;
+  v.dataset.tab = window._ph.tab;
+  v.innerHTML = phHomeHtml();
+  const s2 = v.querySelector('.pv-scroll'); if (s2 && keepTab) s2.scrollTop = y;
+  v.querySelectorAll('.ph-sw').forEach(phBindRow);
+  phBindScroll(v, window._ph.tab === 'orders');
+  if (window._ph.tab === 'orders') phBindPull(s2);
+  const t = window._ph.tab, dr = (window._projects || []).filter(p => !isArchived(p) && needsDrawing(p)).length;
+  document.getElementById('ph-tabs').innerHTML = [['orders', 'Orders', 'orders'], ['drawings', 'Drawings', 'pen'], ['workshop', 'Workshop', 'saw'], ['more', 'More', 'more']].map(([k, l, ic]) =>
+    `<button class="ph-tab ${t === k ? 'on' : ''}" onclick="phTab('${k}')"><span class="pill">${phI(ic)}</span>${l}${k === 'drawings' && dr ? `<span class="ph-badge">${dr}</span>` : ''}</button>`).join('');
+  document.getElementById('ph-fab').style.display = (window._isAdmin || window._isDesigner) && (t === 'orders' || t === 'drawings') ? '' : 'none';
+  phUpdateNet();
+  if (window._ph.order) phRenderOrder();
+}
+function phTab(t) { haptic(5); if (window._ph.tab === t) { document.querySelector('#ph-home .pv-scroll')?.scrollTo({ top: 0, behavior: 'smooth' }); return; } window._ph.tab = t; document.getElementById('ph').classList.remove('hide-tabs'); phRender(); }
+function phFilter(f) { haptic(5); window._ph.filter = window._ph.filter === f && f !== 'all' ? 'all' : f; phRender(); }
+
+// ── Search (full screen) ──
+function phSearchHtml(q) {
+  const ql = q.trim().toLowerCase(), all = (window._projects || []);
+  const res = ql ? all.filter(p => [p.client, p.item, p.phone, p.orderNo, p.notes, ...(p.items || []).map(i => i.name)].join(' ').toLowerCase().includes(ql.replace(/^#/, '')))
+    .sort((a, b) => (isDelivered(a) || isArchived(a)) - (isDelivered(b) || isArchived(b)) || (b.orderNo || 0) - (a.orderNo || 0)).slice(0, 60) : [];
+  const r = p => `<button class="ph-row" onclick="phPickResult('${p.id}')"><span class="ph-av" style="background:${phSec(p).color}">${escHtml(phInitials(p.client))}</span><span class="ph-rm"><span class="ph-rt"><span>${escHtml(p.client || '—')}</span></span>
+    <span class="ph-rs">#${p.orderNo || '—'} \u00B7 ${p.archived ? 'Archived' : p.onHold ? 'On hold' : PH_STAGES[Math.min(p.status ?? 0, 4)]}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span></button>`;
+  if (ql) return `<div class="ph-sec"><span>${res.length} found</span></div><div class="ph-list">${res.map(r).join('') || '<div class="ph-empty">Nothing matches</div>'}</div>`;
+  const seen = window._ph.seen.map(phP).filter(Boolean);
+  return (window._ph.recent.length ? `<div class="ph-sec"><span>Recent searches</span></div><div class="ph-recent">${window._ph.recent.map(s => `<button class="ph-chip" onclick="phSearchSet(this.textContent)">${escHtml(s)}</button>`).join('')}</div>` : '')
+    + (seen.length ? `<div class="ph-sec"><span>Recently opened</span></div><div class="ph-list">${seen.map(r).join('')}</div>` : '')
+    + (!seen.length && !window._ph.recent.length ? '<div class="ph-empty">Type a client name, #number, phone or item</div>' : '');
+}
+function phOpenSearch() {
+  haptic(5);
+  const v = document.getElementById('ph-search');
+  v.innerHTML = `<div class="pv-top"><button class="ph-ib" aria-label="Back" onclick="history.back()">${phI('back')}</button>
+    <input class="ph-sinp" id="ph-q" type="search" enterkeyhint="search" placeholder="Search client, #number or phone" autocomplete="off" oninput="phSearchRun()"></div>
+    <div class="pv-scroll" id="ph-sres">${phSearchHtml('')}</div>`;
+  v.classList.add('open');
+  setTimeout(() => document.getElementById('ph-q')?.focus(), 60);
+}
+function phSearchRun() { document.getElementById('ph-sres').innerHTML = phSearchHtml(document.getElementById('ph-q').value); }
+function phSearchSet(s) { const i = document.getElementById('ph-q'); i.value = s; phSearchRun(); i.focus(); }
+function phPickResult(id) {
+  const q = document.getElementById('ph-q')?.value.trim();
+  if (q) { window._ph.recent = [q, ...window._ph.recent.filter(x => x !== q)].slice(0, 6); phLs('af-ph-recent', window._ph.recent); }
+  document.getElementById('ph-search').classList.remove('open');
+  setTimeout(() => phOpenOrder(id), 30);
+}
+
+// ── Order page (full screen) ──
+function phOpenOrder(id, avatar) {
+  if (!phP(id)) return;
+  haptic(5);
+  window._ph.order = id;
+  window._ph.seen = [id, ...window._ph.seen.filter(x => x !== id)].slice(0, 5); phLs('af-ph-seen', window._ph.seen);
+  const v = document.getElementById('ph-order');
+  const show = () => { phRenderOrder(true); v.querySelector('.pv-scroll').scrollTop = 0; v.classList.add('open'); };
+  // Smooth page change where the browser has it: the row's initials grow into the page header
+  if (document.startViewTransition && avatar && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    avatar.style.viewTransitionName = 'ph-av';
+    v.classList.add('drag');
+    const t = document.startViewTransition(() => { avatar.style.viewTransitionName = ''; show(); });
+    t.finished.finally(() => { v.classList.remove('drag'); const a = v.querySelector('.ph-hero .ph-av'); if (a) a.style.viewTransitionName = ''; });
+  } else show();
+}
+function phCloseOrder() { window._ph.order = null; document.getElementById('ph-order').classList.remove('open'); }
+function phRenderOrder(fresh) {
+  const p = phP(window._ph.order), v = document.getElementById('ph-order');
+  if (!p) { if (window._ph.order) phCloseOrder(); return; }
+  const sc = v.querySelector('.pv-scroll'), y = sc && !fresh ? sc.scrollTop : 0, draft = document.getElementById('ph-note')?.value || '';
+  const admin = !!window._isAdmin, st = Math.min(p.status ?? 0, 4), sec = phSec(p), ds = phDrawState(p);
+  const c = window._cutlists?.[p.id], pcs = c?.pieces || [], nos = ps => Math.round(ps.reduce((s, x) => s + (parseFloat(x.qty) || 1), 0) * 100) / 100;
+  const tags = [isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : '', p.onHold ? '<span class="chip warn">On hold</span>' : '', p.archived ? '<span class="chip plain">Archived</span>' : '',
+    window._wl?.lateIds?.has(p.id) ? '<span class="chip due">Late risk</span>' : '', byDesigner(p) ? '<span class="chip plain">\u{1F3A8} Designer</span>' : '', p.bot ? `<span class="chip plain">\u{1F916} ${escHtml(p.bot)}</span>` : ''].join('');
+  const steps = PH_STAGES.map((s, i) => `<button class="ph-st ${i < st ? 'done' : i === st ? 'cur' : ''}" ${phCanStage() && !p.archived ? `onclick="phSetStage('${p.id}',${i})"` : 'disabled'}>${s.replace(' ', '<br>')}</button>`).join('');
+  const cps = admin && st === 1 && (window._carpenters || []).length ? `<div class="ph-cps">${window._carpenters.map(n => `<button class="ph-chip ${p.carpenter === n ? 'on' : ''}" onclick="phSetCarpenter('${p.id}','${escHtml(n).replace(/'/g, '&#39;')}')">${escHtml(n)}</button>`).join('')}</div>` : '';
+  const canCut = hasCutList(p.projectType) && (admin || (window._isDesigner && !c));
+  const acts = `<div class="ph-acts">
+    ${p.phone ? `<a class="ph-act" href="tel:${escHtml(p.phone)}">${phI('phone')}Call</a>` : `<span class="ph-act off">${phI('phone')}Call</span>`}
+    <button class="ph-act ${ds === 'done' ? 'g' : ds === 'na' ? '' : 'o'} ${phCanDraw() && drawingRelevant(p) ? '' : 'off'}" ${phCanDraw() && drawingRelevant(p) ? `onclick="phCycleDrawing('${p.id}')"` : ''}>${phI('pen')}${ds === 'done' ? 'Drawn' : ds === 'na' ? 'No drawing' : 'Drawing'}</button>
+    <button class="ph-act ${pcs.length ? (pcs.every(x => x.done) ? 'g' : 'o') : ''} ${canCut || pcs.length ? '' : 'off'}" ${canCut ? `onclick="openCutModal('${p.id}')"` : pcs.length ? `onclick="document.getElementById('ph-cut')?.scrollIntoView({behavior:'smooth',block:'center'})"` : ''}>${phI('saw')}Cut list</button>
+    ${p.driveFolderUrl ? `<a class="ph-act" href="${escHtml(p.driveFolderUrl)}" target="_blank" rel="noopener">${phI('folder')}Drive</a>`
+      : (admin || (window._isDesigner && byDesigner(p))) && isDriveAutomationOn() && !p.archived && p.driveFolderStatus !== 'pending' ? `<button class="ph-act" onclick="createFolderForProject('${p.id}')">${phI('folder')}Make folder</button>`
+      : `<span class="ph-act off">${phI('folder')}${p.driveFolderStatus === 'pending' ? 'Creating\u2026' : 'Drive'}</span>`}</div>`;
+  const fact = (k, val) => val ? `<div class="ph-fact"><span>${k}</span><b>${val}</b></div>` : '';
+  const dl = p.deadline ? daysLeft(p.deadline) : null;
+  const facts = `<div class="ph-facts">
+    ${fact('Due', p.deadline ? fmtFull(p.deadline) + (isDelivered(p) ? '' : ` \u00B7 <span style="color:${dl < 0 ? 'var(--red)' : 'var(--ink2)'}">${dl < 0 ? -dl + 'd late' : dl === 0 ? 'today' : dl + 'd left'}</span>`) : '—')}
+    ${fact('Ready about', admin && window._wl?.fin?.[p.id] && !isDelivered(p) ? fmtDay(window._wl.fin[p.id]) : '')}
+    ${fact('Order date', p.orderDate ? fmtFull(p.orderDate) : '')}
+    ${fact('Delivered on', p.deliveredAt ? fmtFull(p.deliveredAt) : '')}
+    ${fact('Carpenter', p.carpenter ? escHtml(p.carpenter) : '')}
+    ${fact('Job size', { s: 'Small', m: 'Medium', b: 'Big' }[jobSize(p)])}
+    ${fact('Phone', p.phone ? `<a href="tel:${escHtml(p.phone)}" style="color:inherit">${escHtml(p.phone)}</a>` : '')}
+    ${pcs.length ? `<div class="ph-fact" id="ph-cut" style="display:block"><div style="display:flex;justify-content:space-between"><span>Cut</span><b>${nos(pcs.filter(x => x.done))} of ${nos(pcs)} Nos</b></div><span class="ph-prog"><i style="width:${nos(pcs) ? nos(pcs.filter(x => x.done)) / nos(pcs) * 100 : 0}%"></i></span></div>` : ''}</div>`;
+  // money, items (with Deliver), specs, internal notes: the same blocks as the order view
+  const money = admin && window._showMoney ? `<div class="ph-sec"><span>Money</span>${balOf(p) ? `<button onclick="openPayModal('${p.id}')">Add payment</button>` : ''}</div><div class="ph-blk"><div class="pay-sum"><div><small>Total</small><b>${rupee(Number(p.amount) || 0)}</b></div><div><small>Received</small><b>${rupee(Number(p.advance) || 0)}</b></div><div><small>Balance</small><b>${balOf(p) ? rupee(balOf(p)) : 'Paid'}</b></div></div>${historyHtml(p)}</div>` : '';
+  const its = p.items || [], ndl = its.filter(it => it.deliveredAt).length;
+  const items = its.length ? `<div class="ph-sec"><span>Items \u00B7 ${its.length}${ndl ? ` \u00B7 ${ndl} delivered` : ''}</span>${admin && ndl < its.length ? `<button onclick="markAllDelivered('${p.id}')">Deliver all</button>` : admin && ndl ? `<button onclick="printChallan('${p.id}')">Challan</button>` : ''}</div>
+    <div class="ph-blk">${its.map((it, i) => {
+      const dims = [it.l, it.b, it.w].filter(Boolean).map(fmtSize).join(' \u00D7 ');
+      const dlv = it.deliveredAt ? (admin ? `<button class="dlv on" onclick="toggleItemDelivered('${p.id}',${i})">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</button>` : `<span class="dlv on">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</span>`)
+        : admin ? `<button class="dlv" onclick="toggleItemDelivered('${p.id}',${i})">Deliver</button>` : '';
+      return `<div class="dt-item ${it.deliveredAt ? 'dlvd' : ''}"><div class="dt-item-n">${escHtml(it.name)}${dims ? `<span class="dt-note">${escHtml(dims)} in</span>` : ''}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div><div class="dt-item-q">${escHtml(it.qty || '1')} ${escHtml(it.unit || 'Nos')}</div>${dlv}</div>`;
+    }).join('')}${admin && ndl && ndl < its.length ? `<button class="ph-link" onclick="printChallan('${p.id}')">Print challan</button>` : ''}</div>` : '';
+  const specs = p.notes ? `<div class="ph-sec"><span>Specs</span></div><div class="ph-blk"><div class="dt-specs">${escHtml(p.notes)}</div></div>` : '';
+  const internal = admin && p.internalNotes ? `<div class="ph-sec"><span>Internal notes</span></div><div class="ph-blk"><div class="dt-specs">${escHtml(p.internalNotes)}</div></div>` : '';
+  v.innerHTML = phTop('#' + (p.orderNo || '') + ' ' + (p.client || ''), `<button class="ph-ib" aria-label="Back" onclick="history.back()">${phI('back')}</button>`,
+      admin ? `<button class="ph-ib" aria-label="More" onclick="phOrderMenu()">${phI('more')}</button>` : '')
+    + `<div class="pv-scroll" style="padding-bottom:calc(90px + env(safe-area-inset-bottom))">
+      <div class="ph-hero"><div style="display:flex;gap:12px;align-items:center"><span class="ph-av" style="background:${sec.color};view-transition-name:ph-av">${escHtml(phInitials(p.client))}</span>
+        <div style="min-width:0"><small>#${p.orderNo || '—'} \u00B7 ${escHtml(typeLabelOf(p))}${jobSize(p) === 'b' ? ' \u00B7 Big job' : ''}</small></div></div>
+        <h1>${escHtml(p.client || '—')}</h1>${p.item ? `<p>${escHtml(p.item)}</p>` : ''}${tags ? `<div class="tags">${tags}</div>` : ''}</div>
+      <div class="ph-steps">${steps}</div>${cps}${acts}${facts}${money}${items}${specs}${internal}
+      <div class="ph-sec"><span>Notes</span></div><div class="ph-blk"><div class="tl">${timelineHtml(logOf(p))}</div></div>
+      ${admin ? `<div style="margin:14px 16px 0"><button class="btn btn-ghost" style="width:100%" onclick="openEditModal('${p.id}')">Edit order</button></div>` : ''}</div>
+    <form class="ph-comp" onsubmit="phAddNote(event)"><input id="ph-note" placeholder="Add a note" autocomplete="off" enterkeyhint="send" value="${escHtml(draft)}"><button class="ph-send" aria-label="Add note">${phI('send', 20)}</button></form>`;
+  const s2 = v.querySelector('.pv-scroll'); s2.scrollTop = y;
+  phBindScroll(v, false);
+}
+function phCycleDrawing(id) { const p = phP(id); if (!p || !phCanDraw()) return; const n = { pending: 'done', done: 'na', na: 'pending' }[phDrawState(p)]; phSetDrawing(p, n); }
+function phAddNote(e) {
+  e.preventDefault();
+  const inp = document.getElementById('ph-note'), p = phP(window._ph.order); let text = inp.value.trim();
+  if (!text || !p) return;
+  if (window._isDesigner) text = '\u{1F3A8} Designer: ' + text;
+  const entry = { text, time: new Date().toISOString() };
+  inp.value = '';
+  fsDone(_updateDoc(_doc(_db, 'projects', p.id), { activityLog: _arrayUnion(entry), updatedAt: _serverTimestamp() }));
+  phSnack('Note added', () => fsDone(_updateDoc(_doc(_db, 'projects', p.id), { activityLog: _arrayRemove(entry), updatedAt: _serverTimestamp() })));
+}
+function phOrderMenu() {
+  const p = phP(window._ph.order); if (!p) return;
+  const sz = ['s', 'm', 'b'].map(k => `<button class="ph-chip ${jobSize(p) === k ? 'on' : ''}" onclick="setJobSize('${p.id}','${k}')">${{ s: 'Small', m: 'Medium', b: 'Big' }[k]}</button>`).join('');
+  phOpenSheet(`<h3>#${p.orderNo || ''} ${escHtml(p.client)}</h3><p>Job size</p><div class="ph-cps" style="margin:0 0 6px">${sz}</div>
+    <button class="ph-mrow" onclick="phCloseSheet();openEditModal('${p.id}')">${phI('edit')}<span>Edit order</span></button>
+    ${hasCutList(p.projectType) ? `<button class="ph-mrow" onclick="phCloseSheet();openCutModal('${p.id}')">${phI('saw')}<span>${window._cutlists?.[p.id] ? 'Edit cut list' : 'Make the cut list'}</span></button>` : ''}
+    <button class="ph-mrow" onclick="phCloseSheet();phSetHold('${p.id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>
+    ${balOf(p) ? `<button class="ph-mrow" onclick="phCloseSheet();openPayModal('${p.id}')">${phI('rupee')}<span>Add payment</span></button>` : ''}
+    ${(p.items || []).some(it => it.deliveredAt) ? `<button class="ph-mrow" onclick="phCloseSheet();printChallan('${p.id}')">${phI('print')}<span>Print challan</span></button>` : ''}
+    ${!p.archived ? `<button class="ph-mrow" onclick="phCloseSheet();phArchive('${p.id}')">${phI('box')}<span>Archive</span></button>` : `<button class="ph-mrow" onclick="phCloseSheet();restoreProject('${p.id}')">${phI('box')}<span>Restore order</span></button>`}`);
+}
+function phArchive(id) {
+  phConfirm('Archive this order?', 'You can restore it from Overview \u2192 Archived.', 'Archive', () => {
+    fsDone(_updateDoc(_doc(_db, 'projects', id), { archived: true, archivedAt: _serverTimestamp(), updatedAt: _serverTimestamp() }));
+    history.back();
+    phSnack('Order archived', () => fsDone(_updateDoc(_doc(_db, 'projects', id), { archived: false, archivedAt: null, updatedAt: _serverTimestamp() })));
+  });
+}
+// Swipe in from the left edge of the order page to go back
+{
+  let x0 = null, dx = 0;
+  document.addEventListener('touchstart', e => {
+    const v = document.getElementById('ph-order');
+    if (!isPh() || !v?.classList.contains('open') || !v.contains(e.target) || document.querySelector('.modal-backdrop.open, #ph-sheet.open')) { x0 = null; return; }
+    x0 = e.touches[0].clientX < 24 ? e.touches[0].clientX : null; dx = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => { if (x0 === null) return; const v = document.getElementById('ph-order'); dx = Math.max(0, e.touches[0].clientX - x0); v.classList.add('drag'); v.style.transform = `translateX(${dx}px)`; }, { passive: true });
+  document.addEventListener('touchend', () => { if (x0 === null) return; x0 = null; const v = document.getElementById('ph-order'); v.classList.remove('drag'); v.style.transform = ''; if (dx > 100) history.back(); }, { passive: true });
+}
+// The first swipe hides the hint for good
+document.addEventListener('pointerup', e => { if (e.target.closest?.('.ph-row.drag') && !phLs('af-ph-swiped')) phLs('af-ph-swiped', 1); }, true);
+
+// ── Forms on phones: full screen, keyboard friendly ──
+// Every box gets the right keypad and an Enter key that says Next; Enter moves to the next box (the item rows keep
+// their own Enter); the box being typed in is kept above the keyboard.
+function phFormKeys(root) {
+  if (!isPh() || !root) return;
+  const set = (sel, a) => root.querySelectorAll(sel).forEach(el => Object.entries(a).forEach(([k, v]) => el.setAttribute(k, v)));
+  set('input:not([type=date]):not([type=checkbox]),textarea', { enterkeyhint: 'next' });
+  set('#f-client,.item-name-inp,.cut-name,#cut-wood,.cut-wood', { autocapitalize: 'words' });
+  set('.item-dim-inp:not(.cut-wood),#f-workdays', { inputmode: 'decimal' });
+  set('#f-amount,#f-advance,#f-lathe-val,#f-cnc-val', { inputmode: 'numeric' });
+  set('#f-phone', { inputmode: 'tel', autocomplete: 'tel' });
+  set('.item-note-inp,.cut-note,#f-item', { autocapitalize: 'sentences' });
+}
+document.addEventListener('keydown', e => {
+  if (!isPh() || e.key !== 'Enter' || e.isComposing) return;
+  const t = e.target;
+  if (!t.matches?.('.modal input:not([type=checkbox])') || t.closest('.item-edit-row')) return;   // item and piece rows handle Enter themselves
+  const modal = t.closest('.modal'), list = [...modal.querySelectorAll('input:not([type=hidden]):not([disabled]),textarea,select')].filter(el => el.offsetParent !== null);
+  const next = list[list.indexOf(t) + 1];
+  e.preventDefault();
+  if (next) next.focus(); else t.blur();
+}, true);
+document.addEventListener('focusin', e => {
+  if (!isPh() || !e.target.matches?.('.modal input,.modal textarea,.modal select,.pv input')) return;
+  phFormKeys(e.target.closest('.modal'));
+  setTimeout(() => e.target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 320);
+});
+if (window.visualViewport) {
+  const kb = () => document.documentElement.style.setProperty('--kb', Math.max(0, innerHeight - visualViewport.height) + 'px');
+  visualViewport.addEventListener('resize', kb);
+}
+function phCloseForm(id) { if (LAYERS[id]) LAYERS[id](); }
+// Quick due dates under the deadline: +7, +15, +30 days
+function phDueChip(days) {
+  const d = new Date(document.getElementById('f-date').value + 'T12:00:00');
+  const base = isNaN(d) ? new Date() : d; base.setDate(base.getDate() + days);
+  document.getElementById('f-deadline').value = base.toLocaleDateString('en-CA');
+  haptic(5); if (typeof updateEarliest === 'function') updateEarliest();
+}
+
+// ── Opened from a home screen shortcut or a share ──
+function phStartLinks() {
+  const q = new URLSearchParams(location.search); if (![...q.keys()].length) return;
+  history.replaceState(null, '', location.pathname);
+  const go = () => {
+    if (q.get('tab') && isPh()) phTab(q.get('tab'));
+    if (q.has('search') && isPh()) phOpenSearch();
+    if (q.has('new') || q.has('text') || q.has('title') || q.has('url')) {
+      if (!window._isAdmin && !window._isDesigner) return;
+      openAddModal();
+      const shared = [q.get('title'), q.get('text'), q.get('url')].filter(Boolean).join('\n').trim();
+      if (shared) { document.getElementById('f-notes').value = shared; showToast('Shared text is in Notes / Specs'); }
+    }
+  };
+  const wait = () => window._currentUser ? setTimeout(go, 300) : setTimeout(wait, 300);
+  wait();
+}
+phStartLinks();
+phSetMode();
+
 </script>
 </body>
 </html>

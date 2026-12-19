@@ -40,5 +40,49 @@
     "business",
     "productivity"
   ],
-  "lang": "en-IN"
+  "lang": "en-IN",
+  "shortcuts": [
+    {
+      "name": "New order",
+      "short_name": "New order",
+      "url": "/?new=1",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Drawings",
+      "short_name": "Drawings",
+      "url": "/?tab=drawings",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Search orders",
+      "short_name": "Search",
+      "url": "/?search=1",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
