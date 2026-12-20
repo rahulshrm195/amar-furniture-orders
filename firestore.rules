@@ -44,6 +44,19 @@ service cloud.firestore {
         (isBot() && resource.data.get('archived', false) != true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(botFields())) ||
         (isDesigner() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['drawingDone', 'drawingNA', 'activityLog', 'updatedAt',
           'driveFolderUrl', 'driveFolderName', 'driveFolderStatus']));
+
+      // Change history (v5.1.0): written by the app and the MCP beside each edit, never changed or deleted
+      match /history/{hid} {
+        allow read: if isStaff();
+        allow create: if (isStaff() || isDesigner()) && request.resource.data.by == request.auth.token.email;
+      }
+    }
+
+    // MCP idempotency keys (v5.1.0): a retried request with the same key returns the first result instead of
+    // writing again. Only bots, only their own, never changed.
+    match /botOps/{key} {
+      allow read: if isBot();
+      allow create: if isBot() && request.resource.data.by == request.auth.token.email;
     }
 
     match /settings/{docId} {
@@ -55,14 +68,16 @@ service cloud.firestore {
 
     // Cut lists: no phone numbers or money in here.
     // The workshop may only tick pieces and pin a project ("Cutting now" / "Turning now" / "On CNC now").
-    // A bot or the designer may make a new order's cut list, but never change one (so neither can touch the workshop's ticks).
+    // A bot or the designer may make a new order's cut list. From v5.1.0 a bot may also edit pieces, products (groups)
+    // and the workshop note; the MCP keeps the app's locks (it never unticks work or changes a cut piece).
     match /cutlists/{orderId} {
       allow read: if isStaff() || isWorkshop() || isDesigner();
       // A bot or the designer may make a new order's cut list, but never change one
       allow create: if isAdmin() || ((isBot() || isDesigner()) && request.resource.data.createdBy == request.auth.token.email);
       allow delete: if isAdmin();
       allow update: if isPerson() ||
-        (isWorkshop() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pieces', 'active', 'activeLathe', 'activeCnc', 'updatedAt']));
+        (isWorkshop() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pieces', 'active', 'activeLathe', 'activeCnc', 'updatedAt'])) ||
+        (isBot() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pieces', 'groups', 'notes', 'updatedAt']));
     }
 
     // Carpenter names for the tablet's "Who cut this?" buttons.

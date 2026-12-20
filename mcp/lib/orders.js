@@ -46,6 +46,7 @@ const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 /** Order items as the app stores them: plain sizes, qty as text, unit Nos unless given. */
 export function cleanItems(items = []) {
   return items.filter(it => (it.name || '').trim()).map(it => ({
+    id: 'i' + rid(),   // permanent item id (app v5.1.0)
     name: it.name.trim(), l: tidySize(it.l ?? ''), b: tidySize(it.b ?? ''), w: tidySize(it.w ?? ''),
     qty: String(it.qty ?? 1), unit: it.unit || 'Nos', ...(it.note ? { note: String(it.note).trim() } : {}),
   }));
@@ -78,7 +79,7 @@ export function buildPieces(order, steps = {}, now = new Date().toISOString()) {
   return order.items.map((it, i) => {
     const step = steps[i] ?? def;
     return {
-      id: rid(), name: it.name, from: it.name, l: it.l, w: it.b, t: it.w, qty: it.qty, wood: '', note: it.note || '',
+      id: rid(), name: it.name, from: it.name, ...(it.id ? { item: it.id } : {}), l: it.l, w: it.b, t: it.w, qty: it.qty, wood: '', note: it.note || '',
       ...(step !== def ? { step } : {}), cs: [], hold: false,
       done: false, doneBy: '', doneAt: '', turned: false, turnedBy: '', turnedAt: '', cnc: false, cncBy: '', cncAt: '', createdAt: now,
     };
@@ -201,7 +202,12 @@ export function cutListDetail(c, p) {
 /** Find an order by "#1201", "1201" or its document id. */
 export function findOrder(projects, ref) {
   const s = String(ref ?? '').trim(), n = s.replace(/^#/, '');
-  return projects.find(p => p.id === s) || (/^\d+$/.test(n) ? projects.find(p => String(p.orderNo) === n) : null) || null;
+  if (!s) return null;
+  // Drive folder link or id (…/folders/<id>), or the folder's exact name
+  const fid = (s.match(/folders\/([A-Za-z0-9_-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/) || [])[1] || (/^[A-Za-z0-9_-]{25,}$/.test(s) ? s : null);
+  return projects.find(p => p.id === s) || (/^\d+$/.test(n) ? projects.find(p => String(p.orderNo) === n) : null)
+    || (fid ? projects.find(p => (p.driveFolderUrl || '').includes(fid)) : null)
+    || projects.find(p => p.driveFolderName && p.driveFolderName.trim().toLowerCase() === s.toLowerCase()) || null;
 }
 
 export function searchOrders(projects, a, today = todayIST()) {

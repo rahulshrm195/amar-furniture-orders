@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.0.6 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.1.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1239,7 +1239,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.0.6</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.1.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1674,7 +1674,10 @@ window._mergeCutPieces = (curPieces, edited) => {
     return { ...e, done: !!o.done, doneBy: o.doneBy || '', doneAt: o.doneAt || '',
       turned: !!o.turned, turnedBy: o.turnedBy || '', turnedAt: o.turnedAt || '',
       cnc: !!o.cnc, cncBy: o.cncBy || '', cncAt: o.cncAt || '', createdAt: o.createdAt || now,
-      ...(o.byDlv ? { byDlv: o.byDlv } : {}), ...((e.from || o.from) ? { from: e.from || o.from } : {}) };
+      ...(o.byDlv ? { byDlv: o.byDlv } : {}), ...((e.from || o.from) ? { from: e.from || o.from } : {}),
+      // set by the MCP (v5.1.0): the order item it is for, and its finished size / allowance while the sizes are unchanged
+      ...(o.item ? { item: o.item } : {}),
+      ...(o.fin && ['l', 'w', 't'].every(k => (o[k] || '') === (e[k] || '')) ? { fin: o.fin, allow: o.allow || {} } : {}) };
   });
 };
 window._saveCutList = (id, meta, notes, edited, groups = []) => runTransaction(db, async tx => {
@@ -1685,7 +1688,22 @@ window._saveCutList = (id, meta, notes, edited, groups = []) => runTransaction(d
   const data = { dept: 'wood', ...meta, notes, pieces, groups, updatedAt: serverTimestamp() };
   if (cur) tx.update(ref, data);
   else tx.set(ref, { ...data, active: false, createdAt: serverTimestamp(), createdBy: auth.currentUser?.email || '' });
+  return { before: cur ? { pieces: cur.pieces || [], groups: cur.groups || [], notes: cur.notes || '' } : null, after: { pieces, groups, notes } };
+}).then(r => {
+  const ch = ['pieces', 'groups', 'notes'].filter(k => JSON.stringify(r.before?.[k] ?? null) !== JSON.stringify(r.after[k])).map(k => ({ path: k, before: r.before?.[k] ?? null, after: r.after[k] }));
+  window._history(id, 'cutlist', 'cut list editor', ch);
+  return r;
 });
+// Change history (v5.1.0): projects/{id}/history, written beside the save and never in its way (needs the v5.1.0 rules).
+// Values are stored as JSON text so any shape fits.
+window._history = (id, kind, tool, changes) => {
+  try {
+    if (!changes?.length || !auth.currentUser) return;
+    addDoc(collection(db, 'projects', id, 'history'), { at: serverTimestamp(), by: auth.currentUser.email || '', source: 'app', kind, tool,
+      changes: changes.map(c => ({ path: c.path, before: JSON.stringify(c.before ?? null), after: JSON.stringify(c.after ?? null) })) })
+      .catch(err => console.warn('history not saved:', err?.code || err));
+  } catch (err) { console.warn('history not saved:', err); }   // never in the way of the save itself
+};
 
 // ── AI ASSISTANT LOGINS (orders MCP for Hermes, v4.12.0) ──
 // A bot is its own Firebase login (name@bots.orders.amarfurniture.in) plus a bots/{uid} record the owner can switch
@@ -1914,6 +1932,7 @@ async function saveProjectNow(openCut) {
   const type      = window._editType || 'woodwork';
   let savedId = null;
   const items = [];
+  const keepItems = Object.fromEntries(((window._editId && (window._projects || []).find(x => x.id === window._editId)?.items) || []).filter(it => it.id).map(it => [it.id, it]));
   {
     document.querySelectorAll('#items-edit-list .item-edit-row').forEach(row => {
       const name = row.querySelector('.item-name-inp').value.trim();
@@ -1923,7 +1942,9 @@ async function saveProjectNow(openCut) {
       const qty  = row.querySelector('.item-qty-inp').value.trim();
       const unit = row.querySelector('.item-unit-sel').value;
       const note = row.querySelector('.item-note-inp').value.trim();
-      if (name) items.push({ name, l, b, w, qty: qty || '1', unit: unit || 'Nos', ...(note ? { note } : {}), ...(row.dataset.dlv ? { deliveredAt: row.dataset.dlv } : {}) });
+      // Fields the form doesn't show (set by the MCP) are kept from the saved item with the same id (v5.1.0)
+      const { name: _n, l: _l, b: _b, w: _w, qty: _q, unit: _u, note: _o, deliveredAt: _d, ...kept } = (keepItems[row.dataset.id] || {});
+      if (name) items.push({ ...kept, id: row.dataset.id, name, l, b, w, qty: qty || '1', unit: unit || 'Nos', ...(note ? { note } : {}), ...(row.dataset.dlv ? { deliveredAt: row.dataset.dlv } : {}) });
     });
   }
   const data = {
@@ -1961,6 +1982,7 @@ async function saveProjectNow(openCut) {
     const makeFolder = window._editCreateFolder && !newLink && !prevP?.driveFolderUrl && isDriveAutomationOn() && navigator.onLine;
     if (makeFolder) data.driveFolderStatus = 'pending';
     _updateDoc(_doc(_db, 'projects', window._editId), data).catch(saveFailed);
+    if (prevP) window._history?.(window._editId, 'order', 'order form', Object.keys(data).filter(k => k !== 'updatedAt' && JSON.stringify(prevP[k] ?? null) !== JSON.stringify(data[k] ?? null)).map(k => ({ path: k, before: prevP[k] ?? null, after: data[k] ?? null })));
     savedId = window._editId;
     if (makeFolder) { showToast('Order updated — creating Drive folder…'); runFolderCreation(savedId, { ...prevP, ...data }); }
     else showToast('Order updated' + offlineNote());
@@ -2053,7 +2075,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.0.6';
+const APP_VERSION = 'v5.1.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -4199,7 +4221,7 @@ function openEditModal(id) {
   document.getElementById('items-edit-list').innerHTML = '';
   document.getElementById('items-from-cut').style.display = window._isAdmin && isCopyBackOn() && (window._cutlists[id]?.pieces?.length || window._cutlists[id]?.groups?.length) ? '' : 'none';
   // An item's delivery tick (deliveredAt) rides along on its row, so editing the order keeps it.
-  (p.items || []).forEach(it => { const r = addItemRow(it.name, prettySize(it.l), prettySize(it.b), prettySize(it.w), it.qty, it.unit||'Nos', it.note||''); if (it.deliveredAt) r.dataset.dlv = it.deliveredAt; });
+  (p.items || []).forEach(it => { const r = addItemRow(it.name, prettySize(it.l), prettySize(it.b), prettySize(it.w), it.qty, it.unit||'Nos', it.note||'', it.id||''); if (it.deliveredAt) r.dataset.dlv = it.deliveredAt; });
   selectType(p.projectType || 'woodwork');
   window._editStatus = p.status ?? 0;
   renderStatusSel('status-selector-opts', p.status ?? 0, false);
@@ -4272,11 +4294,12 @@ function selectUpdateSt(v) {
   document.querySelector(`#status-update-opts .status-opt[data-v="${v}"]`)?.focus();
 }
 
-function addItemRow(name='', l='', b='', w='', qty='', unit='Nos', note='') {
+function addItemRow(name='', l='', b='', w='', qty='', unit='Nos', note='', id='') {
   const list = document.getElementById('items-edit-list');
   const sr   = list.children.length + 1;
   const row  = document.createElement('div');
   row.className = 'item-edit-row';
+  row.dataset.id = id || 'i' + rid();   // permanent item id (v5.1.0): the MCP and the cut list link to it
   const unitOpts = ['Nos','Sft','Rft','Pcs','Set','Pair','LS']
     .map(u => `<option value="${u}" ${u===unit?'selected':''}>${u}</option>`).join('');
   row.innerHTML = `

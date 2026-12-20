@@ -4,9 +4,10 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, signInWithEmailAndPassword, connectAuthEmulator } from 'firebase/auth';
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocs, setDoc, updateDoc,
-  query, orderBy, runTransaction, serverTimestamp, arrayUnion,
+  query, orderBy, limit, runTransaction, serverTimestamp, arrayUnion,
 } from 'firebase/firestore';
 import { buildPieces, cutMeta } from './orders.js';   // custom lists come in built (buildCustomPieces)
+import { revision, ConflictError, EditError } from './edit.js';
 
 // Public web config of the amar-furniture-orders project (same as the app; not a secret).
 const DEFAULT_CONFIG = {
@@ -119,31 +120,89 @@ function nextOrderNo(highest) {
   });
 }
 
+// ── Idempotency and history (v2.0.0) ──
+// A write may carry an idempotency key: the first result is kept in botOps/{key}, and a retry with the same key
+// returns it instead of writing again (inside the same transaction, so a lost reply can't double an order).
+const KEY = /^[A-Za-z0-9_.:-]{6,120}$/;
+const opRef = key => { if (!KEY.test(key)) throw new EditError('idempotency_key: 6–120 letters, digits, . _ : -'); return doc(_db, 'botOps', key); };
+const toJson = v => JSON.stringify(v ?? null, (k, x) => x && typeof x.toMillis === 'function' ? x.toDate().toISOString() : x);
+const histEntry = (tool, kind, changes, revs) => ({ at: serverTimestamp(), by: _auth.currentUser.email, source: 'mcp', tool, kind,
+  changes: changes.map(c => ({ path: c.path, before: toJson(c.before), after: toJson(c.after) })), ...revs });
+
 /**
  * Save a new order (from buildOrder), with the next number and at the end of its section, and its cut list
- * when asked (`steps`: item index → next step). Returns { id, orderNo, cutList, driveFolder }.
+ * when asked (`steps`: item index → next step). One transaction: number, order, cut list and the idempotency
+ * record all land together or not at all. Returns { id, orderNo, pieces, driveFolder, replayed? }.
  */
-export function createOrder(order, { projects, cutList = false, steps = {}, custom = null, driveFolder = false } = {}) {
+export function createOrder(order, { projects, cutList = false, steps = {}, custom = null, driveFolder = false, key = null, workshopNote = '' } = {}) {
   return guard(async () => {
-    const orderNo = await nextOrderNo(Math.max(0, ...projects.map(p => +p.orderNo || 0)));
-    const rank = Math.max(0, ...projects.map(p => +p.rank || 0)) + 1;
-    const ref = doc(collection(_db, 'projects'));
     const email = _auth.currentUser.email;
-    const data = { ...order, orderNo, rank, createdBy: email, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
-      ...(driveFolder ? { driveFolderStatus: 'pending' } : {}) };
-    await setDoc(ref, data);
-    const saved = { id: ref.id, ...data };
-    let pieces = 0;
-    if (cutList && (custom?.pieces.length || order.items.length)) {
-      const ps = custom ? custom.pieces : buildPieces(order, steps);
-      await setDoc(doc(_db, 'cutlists', ref.id), { ...cutMeta(saved), notes: '', pieces: ps, groups: custom ? custom.groups : [], active: false,
-        createdBy: email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-      pieces = ps.length;
-    }
-    const folder = driveFolder ? await makeDriveFolder(saved) : null;
-    return { id: ref.id, orderNo, pieces, driveFolder: folder };
+    const ref = doc(collection(_db, 'projects'));
+    const rank = Math.max(0, ...projects.map(p => +p.rank || 0)) + 1, highest = Math.max(0, ...projects.map(p => +p.orderNo || 0));
+    const res = await runTransaction(_db, async tx => {
+      if (key) { const k = await tx.get(opRef(key)); if (k.exists()) return { ...k.data().result, replayed: true }; }
+      const sRef = doc(_db, 'settings', 'app'), snap = await tx.get(sRef);
+      const orderNo = Math.max((snap.exists() && +snap.data().lastOrderNo) || 0, highest, ORDER_NO_START) + 1;
+      const data = { ...order, orderNo, rank, createdBy: email, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+        ...(driveFolder ? { driveFolderStatus: 'pending' } : {}) };
+      tx.set(sRef, { lastOrderNo: orderNo }, { merge: true });
+      tx.set(ref, data);
+      let pieces = 0;
+      if (cutList && (custom?.pieces.length || order.items.length)) {
+        const ps = custom ? custom.pieces : buildPieces(order, steps);
+        tx.set(doc(_db, 'cutlists', ref.id), { ...cutMeta({ id: ref.id, ...data }), notes: workshopNote, pieces: ps, groups: custom ? custom.groups : [], active: false,
+          createdBy: email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        pieces = ps.length;
+      }
+      tx.set(doc(collection(_db, 'projects', ref.id, 'history')), histEntry('create_order', 'order', [{ path: '(new order)', before: null, after: { orderNo, client: order.client, items: order.items.length, pieces } }], {}));
+      const result = { id: ref.id, orderNo, pieces };
+      if (key) tx.set(opRef(key), { by: email, tool: 'create_order', at: serverTimestamp(), order: ref.id, result });
+      return result;
+    });
+    if (res.replayed || !driveFolder) return res;
+    return { ...res, driveFolder: await makeDriveFolder({ id: res.id, ...order, orderNo: res.orderNo }) };
   });
 }
+
+/**
+ * Change an order and / or its cut list in one transaction. plan(p, c) gets the stored order and cut list
+ * ({ id, ...data }, c may be null) and returns { order: patch | null, cut: patch | null, changes: [...], summary, note }.
+ * Refuses stale revisions (expect.order / expect.cut), replays an idempotency key, writes a history record, and
+ * with dryRun returns what would change without writing.
+ */
+export function mutate(orderId, { tool, key = null, dryRun = false, expect = {} }, plan) {
+  return guard(() => runTransaction(_db, async tx => {
+    if (key && !dryRun) { const k = await tx.get(opRef(key)); if (k.exists()) return { ...k.data().result, replayed: true }; }
+    const pRef = doc(_db, 'projects', orderId), cRef = doc(_db, 'cutlists', orderId);
+    const [ps, cs] = [await tx.get(pRef), await tx.get(cRef)];
+    if (!ps.exists()) throw new EditError(`Order ${orderId} not found`);
+    const p = { id: orderId, ...ps.data() }, c = cs.exists() ? { id: orderId, ...cs.data() } : null;
+    const revs = { order: revision(ps.data()), cut: c ? revision(cs.data()) : null };
+    if (expect.order && expect.order !== revs.order) throw new ConflictError(`The order changed since you read it (revision ${expect.order} → ${revs.order}). Read it again and re-check the change.`);
+    if (expect.cut && expect.cut !== revs.cut) throw new ConflictError(`The cut list changed since you read it (revision ${expect.cut} → ${revs.cut}). Read it again; workshop ticks may have come in.`);
+    if (p.archived) throw new EditError(`#${p.orderNo} is archived; restore it in the app first`);
+    const out = plan(p, c);
+    const after = { order: out.order ? revision({ ...ps.data(), ...out.order }) : revs.order, cut: out.cut ? revision({ ...cs.data(), ...out.cut }) : revs.cut };
+    const result = { order_id: orderId, order_no: p.orderNo || null, summary: out.summary, changes: out.changes, revisions: { before: revs, after } };
+    if (dryRun || !out.changes.length) return { ...result, dry_run: dryRun, nothing_to_do: !out.changes.length };
+    if (out.order) tx.update(pRef, { ...out.order, updatedAt: serverTimestamp() });
+    if (out.cut) { if (!c) throw new EditError('This order has no cut list; use create_cut_list'); tx.update(cRef, { ...out.cut, updatedAt: serverTimestamp() }); }
+    tx.set(doc(collection(_db, 'projects', orderId, 'history')), histEntry(tool, out.cut && out.order ? 'order+cutlist' : out.cut ? 'cutlist' : 'order', out.history || [], { revBefore: revs, revAfter: after }));
+    const short = { ...result, changes: out.changes.length };
+    if (key) tx.set(opRef(key), { by: _auth.currentUser.email, tool, at: serverTimestamp(), order: orderId, result: JSON.parse(JSON.stringify(short)) });
+    return result;
+  }));
+}
+
+/** A stored idempotency record (or null). */
+export const readOp = key => guard(async () => { const s = await getDoc(opRef(key)); return s.exists() ? s.data() : null; });
+
+/** The change history of an order (newest first). */
+export const loadHistory = (orderId, n = 30) => guard(async () => {
+  const snap = await getDocs(query(collection(_db, 'projects', orderId, 'history'), orderBy('at', 'desc'), limit(n)));
+  return snap.docs.map(d => { const h = d.data(); return { id: d.id, at: h.at?.toDate?.().toISOString() || null, by: h.by, source: h.source, tool: h.tool, kind: h.kind,
+    changes: (h.changes || []).map(c => ({ path: c.path, before: JSON.parse(c.before), after: JSON.parse(c.after) })), revisions: h.revBefore ? { before: h.revBefore, after: h.revAfter } : undefined }; });
+});
 
 /** Ask the app's Drive script for the order's folder (the same request as the app's Create button). */
 async function makeDriveFolder(p) {
@@ -168,10 +227,30 @@ async function makeDriveFolder(p) {
 export const updateOrder = (id, patch) => guard(() => updateDoc(doc(_db, 'projects', id), { ...patch, updatedAt: serverTimestamp() }));
 /** Notes are added, never replaced, so a note written in the app at the same moment is kept. */
 export const addNote = (id, entry) => guard(() => updateDoc(doc(_db, 'projects', id), { activityLog: arrayUnion(entry), updatedAt: serverTimestamp() }));
-/** A cut list for an order that has none yet. */
-export const createCutList = (p, steps, custom = null) => guard(async () => {
+/** A cut list for an order that has none yet (refused if one appeared meanwhile; idempotent with a key). */
+export const createCutList = (p, steps, custom = null, { key = null, workshopNote = '', items = null } = {}) => guard(() => runTransaction(_db, async tx => {
+  if (key) { const k = await tx.get(opRef(key)); if (k.exists()) return { ...k.data().result, replayed: true }; }
+  const cRef = doc(_db, 'cutlists', p.id);
+  if ((await tx.get(cRef)).exists()) throw new EditError(`#${p.orderNo} already has a cut list; change it with update_cut_list`);
   const ps = custom ? custom.pieces : buildPieces(p, steps);
-  await setDoc(doc(_db, 'cutlists', p.id), { ...cutMeta(p), notes: '', pieces: ps, groups: custom ? custom.groups : [], active: false,
+  tx.set(cRef, { ...cutMeta(p), notes: workshopNote, pieces: ps, groups: custom ? custom.groups : [], active: false,
     createdBy: _auth.currentUser.email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
-  return ps.length;
+  if (items) tx.update(doc(_db, 'projects', p.id), { items, updatedAt: serverTimestamp() });   // order items got their permanent ids
+  tx.set(doc(collection(_db, 'projects', p.id, 'history')), histEntry('create_cut_list', 'cutlist', [{ path: 'pieces', before: null, after: ps }], {}));
+  const result = { pieces: ps.length };
+  if (key) tx.set(opRef(key), { by: _auth.currentUser.email, tool: 'create_cut_list', at: serverTimestamp(), order: p.id, result });
+  return result;
+}));
+
+/** Ask for the Drive folder of an existing order, once: refused while one is being made or already exists. */
+export const ensureDriveFolder = (p) => guard(async () => {
+  const ref = doc(_db, 'projects', p.id);
+  const go = await runTransaction(_db, async tx => {
+    const s = await tx.get(ref), d = s.data();
+    if (d.driveFolderUrl) return { ok: true, url: d.driveFolderUrl, already: true };
+    if (d.driveFolderStatus === 'pending') return { ok: false, pending: true, reason: 'A folder is already being made for this order' };
+    tx.update(ref, { driveFolderStatus: 'pending', updatedAt: serverTimestamp() });
+    return null;
+  });
+  return go || makeDriveFolder(p);
 });

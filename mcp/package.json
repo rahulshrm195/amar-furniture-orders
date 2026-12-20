@@ -1,6 +1,6 @@
 {
   "name": "amar-orders-mcp",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "description": "MCP server for the Amar Furniture order tracker: look up, create and update orders and cut lists from an AI agent such as Hermes",
   "type": "module",
@@ -13,7 +13,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/orders.test.js"
+    "test": "node --test test/orders.test.js test/edit.test.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.30.0",

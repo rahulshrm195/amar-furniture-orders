@@ -27,7 +27,8 @@ test('a new order looks like one saved by the app', () => {
   assert.equal(o.status, 0);
   assert.equal(o.size, 'm');
   assert.equal(o.items.length, 3, 'empty item rows are dropped');
-  assert.deepEqual(o.items[0], { name: 'Pillar', l: '40 1/2', b: '3', w: '3', qty: '4', unit: 'Nos' });
+  const { id: itemId, ...it0 } = o.items[0]; assert.match(itemId, /^i[a-z0-9]+$/, 'items get a permanent id');
+  assert.deepEqual(it0, { name: 'Pillar', l: '40 1/2', b: '3', w: '3', qty: '4', unit: 'Nos' });
   assert.equal(o.items[1].note, 'Round');
   assert.equal(o.bot, 'hermes');
   assert.match(o.activityLog[0].text, /hermes 🤖/);
