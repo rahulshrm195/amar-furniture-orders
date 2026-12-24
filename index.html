@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.1.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.2.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1239,7 +1239,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.1.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.2.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2075,7 +2075,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.1.0';
+const APP_VERSION = 'v5.2.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2800,12 +2800,13 @@ function applyFilters(p) {
 function sortByDeadline(arr) {
   return [...arr].sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
 }
-// Sort switch above the list: "My order" (drag to reorder), due date, or order date. Remembered per device.
+// Sort switch above the list: "My order" (drag to reorder), due date, order date, or date added (newest saved first, v5.2.0). Remembered per device.
 window._sortMode = 'mine';
-try { const m = localStorage.getItem('af-sort'); if (m === 'due' || m === 'order') window._sortMode = m; } catch {}
+try { const m = localStorage.getItem('af-sort'); if (m === 'due' || m === 'order' || m === 'created') window._sortMode = m; } catch {}
 function sortList(arr) {
   const m = window._sortMode;
   if (m === 'due') return sortByDeadline(arr);
+  if (m === 'created') return [...arr].sort((a, b) => createdMs(b) - createdMs(a) || (b.orderNo || 0) - (a.orderNo || 0));   // old orders without createdAt go last
   if (m === 'order') return [...arr].sort((a, b) => String(a.orderDate || '').localeCompare(String(b.orderDate || '')) || (a.orderNo || 0) - (b.orderNo || 0));
   return [...arr].sort((a, b) => (a.rank ?? 1e12) - (b.rank ?? 1e12) || new Date(a.deadline) - new Date(b.deadline));
 }
@@ -2826,7 +2827,7 @@ function sortBar() {
   const b = (m, lbl) => `<button class="sort-opt ${window._sortMode === m ? 'on' : ''}" onclick="setSortMode('${m}')">${lbl}</button>`;
   const v = (m, lbl) => `<button class="${window._viewMode === m ? 'on' : ''}" onclick="setViewMode('${m}')">${lbl}</button>`;
   const hint = window._isAdmin && window._sortMode === 'mine' ? `<span class="sort-hint">Drag cards to set priority</span>` : '';
-  return `<div class="sort-bar"><span class="sort-lbl">View</span><span class="view-seg">${v('list', 'List')}${v('board', 'Board')}</span><span class="sort-gap"></span><span class="sort-lbl">Sort</span>${b('mine', 'My order')}${b('due', 'Due date')}${b('order', 'Order date')}${hint}</div>`;
+  return `<div class="sort-bar"><span class="sort-lbl">View</span><span class="view-seg">${v('list', 'List')}${v('board', 'Board')}</span><span class="sort-gap"></span><span class="sort-lbl">Sort</span>${b('mine', 'My order')}${b('due', 'Due date')}${b('order', 'Order date')}${b('created', 'Date added')}${hint}</div>`;
 }
 // List (sections stacked) or Board (one column per project type, then Ready and On Hold). Remembered per device.
 const READY_PEEK = 4;
@@ -3097,7 +3098,7 @@ addEventListener('DOMContentLoaded', () => {
 
 // ── Phone layout (≤640px): one-row header with search + ⋯ menu, sort in a sheet, note box behind the note row ──
 const PHONE = '(max-width:640px)';
-const SORT_LABELS = { mine: 'My order', due: 'Due date', order: 'Order date' };
+const SORT_LABELS = { mine: 'My order', due: 'Due date', order: 'Order date', created: 'Date added' };
 function toggleMobileSearch() {
   const on = document.body.classList.toggle('m-search');
   const si = document.getElementById('search-input');
@@ -5252,6 +5253,7 @@ function phHomeHtml() {
   rows.push(`<button class="ph-mrow" onclick="signOut()">${phI('out')}<span>Log out</span><small>${escHtml(window._currentUser?.email || '')}</small></button>`);
   return phHomeTop('More') + `<div class="pv-scroll">${phTitle('More', net)}
     <div class="ph-sec"><span>Appearance</span></div><div class="ph-seg theme-seg">${themeButtons()}</div>
+    <div class="ph-sec"><span>Sort orders</span></div><div class="ph-seg">${Object.entries(SORT_LABELS).map(([m, l]) => `<button class="${window._sortMode === m ? 'on' : ''}" onclick="haptic(5);setSortMode('${m}')">${l}</button>`).join('')}</div>
     <div class="ph-sec"><span>${escHtml(role)}</span></div><div class="ph-list">${rows.join('')}</div>
     <p class="ph-foot">Amar Furniture \u00B7 Order Tracker ${APP_VERSION}</p></div>`;
 }
