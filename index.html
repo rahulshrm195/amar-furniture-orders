@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.2.1 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.2.2 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1239,7 +1239,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.2.1</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.2.2</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2075,7 +2075,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.2.1';
+const APP_VERSION = 'v5.2.2';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2810,12 +2810,9 @@ function sortList(arr) {
   if (m === 'order') return [...arr].sort((a, b) => String(a.orderDate || '').localeCompare(String(b.orderDate || '')) || (a.orderNo || 0) - (b.orderNo || 0));
   return [...arr].sort((a, b) => (a.rank ?? 1e12) - (b.rank ?? 1e12) || new Date(a.deadline) - new Date(b.deadline));
 }
-// Job size (set by the office): big jobs first in each running section, small ones last under a "Small jobs" line.
-// Orders without a size count as medium.
+// Job size (set by the office): the BIG / Small chips and the workload's days. Orders without a size count as medium.
+// Sections are no longer grouped by size (v5.2.2): every sort is one plain list.
 const jobSize = p => p.size === 's' || p.size === 'b' ? p.size : 'm';
-const SIZE_ORDER = { b: 0, m: 1, s: 2 };
-// "Date added" skips the size grouping: a plain newest-first list (v5.2.1).
-const bySize = arr => window._sortMode === 'created' ? [...arr] : [...arr].sort((a, b) => SIZE_ORDER[jobSize(a)] - SIZE_ORDER[jobSize(b)]);   // stable: keeps the chosen sort inside each size
 async function setJobSize(id, v) {
   fsDone(_updateDoc(_doc(_db, 'projects', id), { size: v, updatedAt: _serverTimestamp() }));
 }
@@ -2843,10 +2840,10 @@ function setViewMode(m) {
 // ── Moving cards (admins, "My order" only): drag on desktop, Move buttons in the card details on phones ──
 const canMove = () => window._isAdmin && window._sortMode === 'mine' && window._typeFilter === 'active' && !(document.getElementById('search-input')?.value || '').trim();
 function sectionOf(p) { return SECTIONS.find(sec => sec.match(p)); }
-// The cards of p's section (and job size) in their current on-screen order.
+// The cards of p's section in their current on-screen order.
 function sectionPeers(p) {
   const sec = sectionOf(p);
-  return sortList((window._projects || []).filter(x => isActive(x) && sec && sec.match(x) && jobSize(x) === jobSize(p)));
+  return sortList((window._projects || []).filter(x => isActive(x) && sec && sec.match(x)));
 }
 // Put the section in the given order, reusing its own ranks so other sections are untouched.
 async function applyOrder(ordered) {
@@ -2889,7 +2886,7 @@ document.addEventListener('dragend', () => {
 function dropSpot(e) {
   const card = e.target.closest?.('.order-card.movable'); if (!card || !_dragId || card.id.slice(5) === _dragId) return null;
   const a = (window._projects || []).find(x => x.id === _dragId), b = (window._projects || []).find(x => x.id === card.id.slice(5));
-  if (!a || !b || sectionOf(a) !== sectionOf(b) || jobSize(a) !== jobSize(b)) return null;   // only within the same section and size
+  if (!a || !b || sectionOf(a) !== sectionOf(b)) return null;   // only within the same section
   const r = card.getBoundingClientRect();
   // Board columns stack cards top to bottom; the List view's grid runs left to right
   return { card, target: b, after: card.closest('.bcol') ? e.clientY > r.top + r.height / 2 : e.clientX > r.left + r.width / 2 };
@@ -2979,13 +2976,12 @@ function renderProjects() {
     const board = window._viewMode === 'board';
     const groups = [];
     SECTIONS.forEach(sec => {
-      const ps = bySize(activeAll.filter(sec.match));
+      const ps = activeAll.filter(sec.match);
       const links = sortList(linkedFor(sec.id, activeAll));
       if (!ps.length && !links.length && q) return;   // while searching, hide empty sections
       const h = sectionHeader(sec.ico, sec.bg, sec.color, sec.label, ps.length + '<span class="sc-w"> running</span>' + (links.length ? ` \u00B7 ${links.length} linked` : ''), !ps.length && !links.length, sec.id);
       if (!q && isFolded(sec.id)) { groups.push({ h, b: '' }); return; }
-      const firstSmall = window._sortMode === 'created' ? -1 : ps.findIndex(x => jobSize(x) === 's');
-      let b = ps.length ? ps.map((x, i) => (i === firstSmall && i > 0 ? '<div class="size-divider">Small jobs</div>' : '') + buildCard(x)).join('') : links.length ? '' : `<div class="section-empty">${sec.empty}</div>`;
+      let b = ps.length ? ps.map(buildCard).join('') : links.length ? '' : `<div class="section-empty">${sec.empty}</div>`;
       if (links.length) b += (ps.length ? '<div class="size-divider">Linked from other orders</div>' : '') + links.map(x => linkedCard(x, sec.id)).join('');
       groups.push({ h, b });
     });
@@ -5183,7 +5179,7 @@ const PH_FILTERS = () => [['all', 'All'], ...SECTIONS.map(s => [s.id, s.id === '
 function phOrdersHtml() {
   const all = (window._projects || []).filter(p => !isArchived(p)), f = window._ph.filter;
   if (!window._projLoaded && !all.length) return `<div class="ph-list">${'<div class="ph-sk"></div>'.repeat(7)}</div>`;
-  const sorted = arr => bySize(sortList(arr));
+  const sorted = arr => sortList(arr);
   const block = (title, list, extra = '') => list.length ? `<div class="ph-sec"><span>${title}</span><span>${extra || list.length}</span></div><div class="ph-list">${list.map(phRow).join('')}</div>` : '';
   if (f === 'overdue' || f === 'week') {
     const list = all.filter(p => !isDelivered(p) && !p.onHold && p.deadline && (f === 'overdue' ? daysLeft(p.deadline) < 0 : daysLeft(p.deadline) >= 0 && daysLeft(p.deadline) <= 7))
