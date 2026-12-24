@@ -1,5 +1,5 @@
-// AF Orders Service Worker — v1.3.158
-const CACHE = 'af-orders-v1.3.158';
+// AF Orders Service Worker — v1.3.159
+const CACHE = 'af-orders-v1.3.159';
 const ASSETS = ['/', '/index.html', '/cut/', '/cut/manifest.json', '/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 // ── INSTALL ──
