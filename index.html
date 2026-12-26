@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.2.2 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.3.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -1239,7 +1239,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.2.2</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.3.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1686,7 +1686,7 @@ window._saveCutList = (id, meta, notes, edited, groups = []) => runTransaction(d
   const cur = snap.exists() ? snap.data() : null;
   const pieces = window._mergeCutPieces(cur?.pieces, edited);
   const data = { dept: 'wood', ...meta, notes, pieces, groups, updatedAt: serverTimestamp() };
-  if (cur) tx.update(ref, data);
+  if (cur) tx.update(ref, window._isDesigner ? { notes, pieces, groups, updatedAt: serverTimestamp() } : data);   // the designer: only what the rules let her change (v5.3.0)
   else tx.set(ref, { ...data, active: false, createdAt: serverTimestamp(), createdBy: auth.currentUser?.email || '' });
   return { before: cur ? { pieces: cur.pieces || [], groups: cur.groups || [], notes: cur.notes || '' } : null, after: { pieces, groups, notes } };
 }).then(r => {
@@ -2075,7 +2075,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.2.2';
+const APP_VERSION = 'v5.3.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2623,8 +2623,8 @@ function buildCard(p) {
   } else {
     if (!window._isManager && !window._isDesigner) acts.push(`<button class="icon-btn" aria-label="${T('updateStatus')}" title="${T('updateStatus')}" onclick="openStatusModal('${p.id}')">${svgi('refresh', 15)}</button>`);
     if (window._isAdmin)    acts.push(`<button class="icon-btn" aria-label="${T('edit')}" title="${T('edit')}" onclick="openEditModal('${p.id}')">${svgi('edit', 15)}</button>`);
-    // The designer may make a list only while there is none (v4.17.0); after that she sees its state
-    const dsgCut = window._isDesigner && !window._cutlists?.[p.id];
+    // The designer may make and edit cut lists (v4.17.0 make, v5.3.0 edit); cut pieces stay locked in the editor
+    const dsgCut = window._isDesigner;
     if ((window._isAdmin || window._isDesigner) && (p.projectType === 'woodwork' || p.projectType === 'timber' || isLathe)) {
       // Plain = no list yet, orange = list made, green = everything cut (and turned)
       const ttl = !cutPcs.length ? 'Make a cut list for the workshop'
@@ -4516,7 +4516,7 @@ function syncCutLists() {
 }
 
 function openCutModal(id) {
-  if (!window._isAdmin && !(window._isDesigner && !window._cutlists?.[id])) return;   // the designer: new lists only
+  if (!window._isAdmin && !window._isDesigner) return;   // admins and the designer (v5.3.0: she may edit lists too)
   const p = (window._projects || []).find(x => x.id === id); if (!p) return;
   window._cutId = id;
   window._cutDefStep = defaultStep(p);
@@ -4769,14 +4769,15 @@ async function saveCutList() {
   });
   const kept = pieces.filter(x => x.name || x.l || x.w || x.t);
   const notes = document.getElementById('cut-notes').value.trim();
-  if (window._isDesigner && !navigator.onLine) { showToast('Making a cut list needs internet: try again when you\u2019re online'); return; }
+  if (window._isDesigner && !navigator.onLine) { showToast('Saving a cut list needs internet: try again when you\u2019re online'); return; }
+  const dsgEdit = window._isDesigner && !!window._cutlists?.[id];
   // Online: the usual save, which keeps the workshop's ticks (it has to reach the server). No signal, or no answer
   // in 8 s: the list is kept on this phone and sent the same way once online (sendCutQueue).
   if (navigator.onLine) {
     try {
       await Promise.race([window._saveCutList(id, cutMeta(p), notes, kept, groups), new Promise((_, no) => setTimeout(() => no({ code: 'unavailable' }), 8000))]);
       showToast('Cut list saved');
-      if (window._isDesigner) fsDone(_updateDoc(_doc(_db, 'projects', id), { activityLog: _arrayUnion({ text: '\u{1F3A8} Designer: made the cut list (' + kept.length + (kept.length === 1 ? ' piece)' : ' pieces)'), time: new Date().toISOString() }), updatedAt: _serverTimestamp() }));
+      if (window._isDesigner) fsDone(_updateDoc(_doc(_db, 'projects', id), { activityLog: _arrayUnion({ text: '\u{1F3A8} Designer: ' + (dsgEdit ? 'edited' : 'made') + ' the cut list (' + kept.length + (kept.length === 1 ? ' piece)' : ' pieces)'), time: new Date().toISOString() }), updatedAt: _serverTimestamp() }));
       closeCutModal();
       return;
     } catch (err) {
@@ -4787,6 +4788,8 @@ async function saveCutList() {
       }
     }
   }
+  // The designer has no offline queue (sendCutQueue is admin-only): keep the editor open so she can try again
+  if (window._isDesigner) { showToast('No answer from the server: check the internet and save again'); return; }
   const q = loadCutQ(); q[id] = { notes, edited: kept, groups, at: Date.now() }; saveCutQ(q);
   applyCutQueue(); renderProjects();
   showToast('Cut list saved on this phone \u2014 it is sent when you\u2019re back online');
@@ -5073,7 +5076,7 @@ function phRowMenu(id) {
   if (p.phone) rows.push(`<a class="ph-mrow" href="tel:${escHtml(p.phone)}" onclick="phCloseSheet()">${phI('phone')}<span>Call ${escHtml(p.phone)}</span></a>`);
   if (phCanDraw() && drawingRelevant(p)) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phToggleDrawing('${id}')">${phI('pen')}<span>${ds === 'done' ? 'Mark drawing pending' : 'Drawing done'}</span></button>`);
   if (phCanStage() && st < 4) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phNextStage('${id}')">${phI('next')}<span>Move to ${PH_STAGES[st + 1]}</span></button>`);
-  if (hasCutList(p.projectType) && (window._isAdmin || (window._isDesigner && !window._cutlists?.[id]))) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openCutModal('${id}')">${phI('saw')}<span>${window._cutlists?.[id] ? 'Cut list' : 'Make the cut list'}</span></button>`);
+  if (hasCutList(p.projectType) && (window._isAdmin || window._isDesigner)) rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openCutModal('${id}')">${phI('saw')}<span>${window._cutlists?.[id] ? 'Cut list' : 'Make the cut list'}</span></button>`);
   if (window._isAdmin) {
     rows.push(`<button class="ph-mrow" onclick="phCloseSheet();openEditModal('${id}')">${phI('edit')}<span>Edit order</span></button>`);
     rows.push(`<button class="ph-mrow" onclick="phCloseSheet();phSetHold('${id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>`);
@@ -5331,7 +5334,7 @@ function phRenderOrder(fresh) {
     window._wl?.lateIds?.has(p.id) ? '<span class="chip due">Late risk</span>' : '', byDesigner(p) ? '<span class="chip plain">\u{1F3A8} Designer</span>' : '', p.bot ? `<span class="chip plain">\u{1F916} ${escHtml(p.bot)}</span>` : ''].join('');
   const steps = PH_STAGES.map((s, i) => `<button class="ph-st ${i < st ? 'done' : i === st ? 'cur' : ''}" ${phCanStage() && !p.archived ? `onclick="phSetStage('${p.id}',${i})"` : 'disabled'}>${s.replace(' ', '<br>')}</button>`).join('');
   const cps = admin && st === 1 && (window._carpenters || []).length ? `<div class="ph-cps">${window._carpenters.map(n => `<button class="ph-chip ${p.carpenter === n ? 'on' : ''}" onclick="phSetCarpenter('${p.id}','${escHtml(n).replace(/'/g, '&#39;')}')">${escHtml(n)}</button>`).join('')}</div>` : '';
-  const canCut = hasCutList(p.projectType) && (admin || (window._isDesigner && !c));
+  const canCut = hasCutList(p.projectType) && (admin || window._isDesigner);
   const acts = `<div class="ph-acts">
     ${p.phone ? `<a class="ph-act" href="tel:${escHtml(p.phone)}">${phI('phone')}Call</a>` : `<span class="ph-act off">${phI('phone')}Call</span>`}
     <button class="ph-act ${ds === 'done' ? 'g' : ds === 'na' ? '' : 'o'} ${phCanDraw() && drawingRelevant(p) ? '' : 'off'}" ${phCanDraw() && drawingRelevant(p) ? `onclick="phCycleDrawing('${p.id}')"` : ''}>${phI('pen')}${ds === 'done' ? 'Drawn' : ds === 'na' ? 'No drawing' : 'Drawing'}</button>
