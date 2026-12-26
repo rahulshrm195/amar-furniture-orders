@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.4.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.5.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -227,6 +227,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .rp-row.ct{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1fr);cursor:pointer}
 .rp-row.ct.sub{padding-left:34px;background:rgba(255,255,255,.35)}
 .rp-row.cz{grid-template-columns:minmax(0,2.2fr) minmax(0,.7fr) minmax(0,.7fr) minmax(0,.7fr) minmax(0,1.4fr)}
+.rp-row.cf{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.6fr);cursor:pointer}
+.rp-row.cw{grid-template-columns:minmax(0,2.2fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.8fr)}
 .rp-row.hd.ct,.rp-row.hd.cz{cursor:default}
 .rp-row.ct .dt{text-align:right}
 .rp-row.hd.ct .dt{display:flex;justify-content:flex-end}
@@ -300,6 +302,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   .rp-row.ct{grid-template-columns:minmax(0,1.6fr) minmax(0,.7fr) minmax(0,1fr)}
   .rp-row.ct.sub{padding-left:24px}
   .rp-row.cz{grid-template-columns:minmax(0,1.8fr) minmax(0,.7fr) minmax(0,.7fr)}
+  .rp-row.cf,.rp-row.cw{grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,.8fr)}
 }
 
 /* ── Order list ── */
@@ -1239,7 +1242,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.4.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.5.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -2075,7 +2078,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.4.0';
+const APP_VERSION = 'v5.5.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -3440,6 +3443,8 @@ const REPORTS = [
     note:'What the Lathe and CNC machines did and earned, from their own orders and from pieces linked from other orders. Nos count by the day each piece was done on the tablet. Earnings count in the period the machine finished its last piece of an order (or the delivery date for orders without a cut list): a Lathe / CNC order earns its whole amount unless its Lathe / CNC work box is filled; other orders earn what is in those boxes. These are shares of the order value, not extra turnover.' },
   { id:'cutcust', label:'Cuts by customer', cuts:'cust', ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
     note:'Cut lists per customer, all their orders together. Nos done count by the day each piece was ticked on the tablet (pieces marked done by a delivery count on the delivery day). On lists and Pending cover every piece, whatever the period. Tap a customer to see their orders.' },
+  { id:'wood', label:'Wood (CFT)', cuts:'cft', ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
+    note:'Wood used, in cubic feet, from the cut lists: each piece is L × W × T (inches) ÷ 1728 × qty. Cut counts by the day each piece was ticked on the tablet (pieces marked done by a delivery count on the delivery day). On list and Pending cover every piece, whatever the period. Products made of parts count their parts only. Pieces without all three sizes can\'t be counted; orders without a cut list aren\'t included. Tap an order to open it.' },
   { id:'cutsize', label:'Most cut sizes', cuts:'size', ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
     note:'Which sizes were cut most, by the day each piece was ticked (pieces marked done by a delivery count on the delivery day). Exact size is L × W × T; Section is W × T whatever the length, the timber section to buy. Sizes typed as 34.5 or 34 1/2 count as the same.' },
 ];
@@ -3500,6 +3505,7 @@ function cutPieces() {
 // "34 1/2" → 34.5, for ordering sizes (anything else that isn't a number sorts as 0).
 const sizeNum = v => { const m = tidySize(v).match(/^(?:(\d+) )?(?:(\d+)\/(\d+))?$|^(\d+(?:\.\d+)?)$/); return !m ? 0 : m[4] ? +m[4] : (+m[1] || 0) + (m[3] ? m[2] / m[3] : 0); };
 function cutsHtml(rep, rng) {
+  if (rep.cuts === 'cft') return cftHtml(rng);
   const D = CUT_DEPTS[window._cutDept], r = rng.r;
   const inR = pc => !!pc[D.f] && (!r || ((x => x >= r[0] && x <= r[1])(localDay(pc[D.at]))));
   const all = cutPieces(), q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
@@ -3574,6 +3580,59 @@ function cutsHtml(rep, rng) {
   const modeBar = `<div class="rp-ranges" role="group" aria-label="Size"><span class="rp-rl">Size</span>${chip(!sec, "pickSizeMode('exact')", 'Exact (L × W × T)')}${chip(sec, "pickSizeMode('section')", 'Section (W × T)')}</div>`;
   return { filters: deptBar + modeBar, html: `<div class="rp-cards c4">${cards}</div><div class="rp-table"><div class="rp-table-h">${sec ? 'Most cut sections' : 'Most cut sizes'}${q ? ' · matching “' + escHtml(q) + '”' : ''}<span>${rows.length} ${sec ? 'sections' : 'sizes'}</span></div>
     <div class="rp-row hd cz">${th('name', sec ? 'Section' : 'Size')}${th('done', 'Nos', 'n')}${th('lines', 'Lines', 'n hide-m')}${th('nOrders', 'Orders', 'n')}<div class="hide-m">Wood</div></div>${body}</div>` };
+}
+// ── Wood used, in CFT (v5.5.0): every cut-list piece is L × W × T ÷ 1728 × qty; "cut" is the tablet's tick (doneAt) ──
+const pieceCft = pc => { const v = sizeNum(pc.l || '') * sizeNum(pc.w || '') * sizeNum(pc.t || ''); return v > 0 ? v / 1728 * (parseFloat(pc.qty) || 1) : 0; };
+const fmtCft = v => (Math.round(v * 100) / 100).toFixed(2);
+function cftHtml(rng) {
+  const r = rng.r, q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+  const inR = pc => !!pc.done && (!r || ((x => x >= r[0] && x <= r[1])(localDay(pc.doneAt))));
+  const arrows = '<svg width="9" height="13" viewBox="0 0 9 13" aria-hidden="true"><path class="up" d="M4.5 0 9 5H0z"/><path class="dn" d="M4.5 13 0 8h9z"/></svg>';
+  const th = (key, label, cls = '') => { const on = window._cutSort.key === key;
+    return `<div class="${cls}"><button class="rp-th ${on ? 'on ' + window._cutSort.dir : ''}" onclick="sortCuts('${key}')" aria-label="Sort by ${label.toLowerCase()}">${label}${arrows}</button></div>`; };
+  const card = (lbl, num, sub, kc) => `<div class="rp-card" style="--kc:${kc}"><div class="rp-lbl">${lbl}</div><div class="rp-num">${num}</div>${sub ? `<div class="rp-sub">${sub}</div>` : ''}</div>`;
+  const woodName = pc => (pc.wood || '').trim() || 'Wood not set';
+  const orders = [], woods = new Map();
+  let total = 0, pending = 0, noSize = 0;
+  (window._projects || []).forEach(p => {
+    const pcs = window._cutlists?.[p.id]?.pieces || [];
+    if (!pcs.length) return;
+    const o = { p, name: p.client || '—', list: 0, done: 0, pend: 0, woods: new Map() }, running = !isDelivered(p) && !isArchived(p);
+    pcs.forEach(pc => {
+      const v = pieceCft(pc);
+      if (!v) { if (inR(pc)) noSize += parseFloat(pc.qty) || 1; return; }
+      o.list += v;
+      if (!pc.done && !pc.hold && running) o.pend += v;
+      if (!inR(pc)) return;
+      o.done += v;
+      const w = woodName(pc), z = woods.get(w) || woods.set(w, { name: w, done: 0, nos: 0, orders: new Set() }).get(w);
+      z.done += v; z.nos += parseFloat(pc.qty) || 1; z.orders.add(p.id);
+      o.woods.set(w, (o.woods.get(w) || 0) + v);
+    });
+    total += o.done; pending += o.pend;
+    if (!(r ? o.done : o.list)) return;
+    if (q && !(o.name.toLowerCase().includes(q) || String(p.orderNo || '').includes(q) || (p.item || '').toLowerCase().includes(q))) return;
+    orders.push(o);
+  });
+  const { key, dir } = window._cutSort, k = ['name', 'list', 'done', 'pend'].includes(key) ? key : 'done';
+  orders.sort((a, b) => (k === 'name' ? a.name.localeCompare(b.name) : a[k] - b[k]) * (dir === 'asc' ? 1 : -1) || b.done - a.done);
+  const wl = [...woods.values()].sort((a, b) => b.done - a.done);
+  const cards = card('CFT cut', fmtCft(total), r ? 'in this period' : 'all time', 'var(--clay)')
+    + card('CFT pending', fmtCft(pending), 'on running lists, not on hold', 'var(--amber)')
+    + card('Top wood', wl.length ? escHtml(wl[0].name) : '—', wl.length ? `${fmtCft(wl[0].done)} CFT cut` : '', 'var(--green)')
+    + card('No size', Math.round(noSize * 100) / 100 + ' Nos', 'cut pieces without all three sizes, not counted', 'var(--ink)');
+  const woodBody = wl.length ? wl.map(z => `<div class="rp-row cw"><div class="rp-who"><b>${escHtml(z.name)}</b><small>${z.orders.size} ${z.orders.size === 1 ? 'order' : 'orders'}</small></div>
+      <div class="n"><b>${fmtCft(z.done)}</b></div><div class="n">${total ? Math.round(z.done / total * 100) + '%' : '—'}</div><div class="n hide-m">${Math.round(z.nos * 100) / 100}</div></div>`).join('')
+    : `<div class="rp-empty">No wood cut${r ? ' in this period' : ' yet'}.</div>`;
+  const woodsOf = o => [...o.woods.entries()].sort((a, b) => b[1] - a[1]).map(([w, v]) => `${w} ${fmtCft(v)}`).join(', ') || '—';
+  const body = orders.length ? orders.map(o => `<div class="rp-row cf" onclick="openOrderModal('${o.p.id}')"><div class="rp-who"><b>${o.p.orderNo ? '#' + o.p.orderNo + ' ' : ''}${escHtml(o.name)}</b><small>${escHtml(o.p.item || typeLabelOf(o.p))} · ${escHtml(typeLabelOf(o.p))}${isDelivered(o.p) ? ' · Delivered' : ''}</small></div>
+      <div class="n hide-m">${fmtCft(o.list)}</div><div class="n"><b>${o.done ? fmtCft(o.done) : '—'}</b></div><div class="n">${o.pend ? fmtCft(o.pend) : '—'}</div><div class="hide-m rp-wood">${escHtml(woodsOf(o))}</div></div>`).join('')
+    : `<div class="rp-empty">${q ? 'No orders match “' + escHtml(q) + '”.' : 'No wood cut' + (r ? ' in this period.' : ' yet.')}</div>`;
+  return { filters: '', html: `<div class="rp-cards c4">${cards}</div>
+    <div class="rp-table" style="margin-bottom:16px"><div class="rp-table-h">By wood<span>${wl.length} ${wl.length === 1 ? 'type' : 'types'}</span></div>
+      <div class="rp-row hd cw"><div>Wood</div><div class="n">CFT cut</div><div class="n">Share</div><div class="n hide-m">Nos cut</div></div>${woodBody}</div>
+    <div class="rp-table"><div class="rp-table-h">By project${q ? ' · matching “' + escHtml(q) + '”' : ''}<span>${orders.length} ${orders.length === 1 ? 'order' : 'orders'}</span></div>
+      <div class="rp-row hd cf">${th('name', 'Order')}${th('list', 'On list', 'n hide-m')}${th('done', 'CFT cut', 'n')}${th('pend', 'Pending', 'n')}<div class="hide-m">Wood cut</div></div>${body}</div>` };
 }
 function pickCutDept(k) { window._cutDept = k; renderReports(); }
 function pickSizeMode(m) { window._sizeMode = m; renderReports(); }
