@@ -248,7 +248,7 @@ server.registerTool('update_order', {
 }, wrap(async (a) => {
   const me = await store.whoAmI();
   const { p } = await getOrder(a.order);
-  if (isArchived(p)) throw new Error(`#${p.orderNo} is archived; restore it in the app first.`);
+  if (isArchived(p)) throw new Error(`#${p.orderNo} is ${p.cancelled ? 'cancelled' : 'archived'}; restore it in the app first.`);
   if ((a.notes !== undefined || a.internal_notes !== undefined) && a.notes_mode !== 'replace')
     throw new Error('notes / internal_notes replace the whole text. Use append_note to add to them, or send notes_mode "replace" if the owner wants the whole text replaced. Nothing was saved.');
   const patch = {}, said = [];

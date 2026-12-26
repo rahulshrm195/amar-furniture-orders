@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.5.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.6.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -451,6 +451,21 @@ button.chip.cut{border:none;cursor:pointer;font-family:inherit}
 span.dlv{cursor:default}
 .dlv.on{background:#E3EFE6;border-color:#BFD9C6;color:var(--green)}
 .dt-item.dlvd .dt-item-n{color:var(--ink2)}
+/* Cancelled items (v5.6.0): struck through, out of every count */
+.dt-item.cncl .dt-item-n,.dt-item.cncl .dt-item-d,.dt-item.cncl .dt-item-q{color:var(--ink3);text-decoration:line-through}
+.dt-item.cncl .dt-note{display:inline-block;width:100%;text-decoration:none}
+.dt-note.cx{color:var(--red)}
+.dlv-pair{display:inline-flex;gap:6px;flex:0 0 auto}
+.dlv.x{background:var(--red-soft);border-color:#EBC3BA;color:var(--red)}
+.dlv.cxb{color:var(--ink3)}
+.item-edit-row.cncl{opacity:.55}
+.item-edit-row.cncl .item-name-inp{text-decoration:line-through}
+.cx-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cx-chips .rp-rg{cursor:pointer}
+.cx-money-h{font-size:13px;font-weight:700;color:var(--ink2);margin:4px 0 6px}
+.cx-money-h small{font-weight:500;color:var(--ink3)}
+.od-cx{background:var(--red-soft);color:var(--red);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5}
+@media (pointer:coarse){.cx-chips .rp-rg{min-height:44px;padding:0 14px}}
 .od-items-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .od-link{background:none;border:none;color:var(--clay);font:inherit;font-weight:800;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;padding:0 0 0 12px}
 .dt-item-q{font-weight:700;font-size:11px;background:var(--clay-soft);color:var(--clay);padding:2px 8px;border-radius:20px;white-space:nowrap}
@@ -627,7 +642,7 @@ span.dlv{cursor:default}
   .list-wrap{padding:6px 28px 96px}
   .fab{bottom:28px;right:32px}
   .tile-grid{grid-template-columns:repeat(4,1fr)}
-  .stage-grid{grid-template-columns:repeat(6,1fr)}
+  .stage-grid{grid-template-columns:repeat(7,1fr)}
 
   .modal-backdrop{align-items:center}
   .modal{border-radius:18px;max-height:88dvh;max-width:560px;padding:26px 28px 30px;transform:translateY(16px) scale(.98)}
@@ -1217,6 +1232,7 @@ body.ph .due-chips{display:flex}
 [data-theme="dark"] :is(.kpi,.dk).overdue .kpi-lbl{color:var(--red)}
 [data-theme="dark"] .od-badge{background:rgba(255,139,121,.16);border-color:rgba(255,139,121,.35)}
 [data-theme="dark"] .dlv.on{background:var(--green-soft);border-color:rgba(114,212,156,.35)}
+[data-theme="dark"] .dlv.x,[data-theme="dark"] .od-cx{background:rgba(255,139,121,.14);border-color:rgba(255,139,121,.35)}
 [data-theme="dark"] #cut-list-edit .item-edit-row.hold .hold-btn{background:#B9761C;border-color:#B9761C;color:#FFF8F0}
 [data-theme="dark"] #cut-list-edit .item-edit-row.locked :is(input,select):disabled{background:rgba(255,255,255,.05)}
 [data-theme="dark"] .mode-seg{background:rgba(0,0,0,.3)}
@@ -1242,7 +1258,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.5.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.6.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1367,6 +1383,7 @@ body.ph .due-chips{display:flex}
       <button class="stage-btn" onclick="jumpToStage(3)"><div class="sb-l">Ready</div><div class="sb-n" id="sst-3">0</div></button>
       <button class="stage-btn" onclick="jumpToStage(4)"><div class="sb-l">Delivered</div><div class="sb-n" id="sst-4">0</div></button>
       <button class="stage-btn" onclick="jumpToArchived()"><div class="sb-l">Archived</div><div class="sb-n" id="sst-a">0</div></button>
+      <button class="stage-btn" onclick="jumpToCancelled()"><div class="sb-l">Cancelled</div><div class="sb-n" id="sst-c">0</div></button>
     </div>
     <div class="modal-actions"><button class="btn btn-ghost" onclick="closeStats()">Close</button></div>
   </div>
@@ -1501,6 +1518,23 @@ body.ph .due-chips{display:flex}
     <div class="modal-actions">
       <button class="btn btn-primary" onclick="savePayment()">Save Payment</button>
       <button class="btn btn-ghost" onclick="closePayModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL AN ORDER OR ONE ITEM (v5.6.0) -->
+<div class="modal-backdrop" id="cancel-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="cx-title">Cancel order</div>
+    <div id="cx-info" class="modal-sub"></div>
+    <div class="field"><label>Reason *</label><div class="cx-chips" id="cx-reasons"></div></div>
+    <div class="field"><label>Note (optional)</label><input type="text" id="cx-note" placeholder="e.g. customer bought elsewhere" autocomplete="off"></div>
+    <div class="field" id="cx-adv-f"><label id="cx-adv-l">Advance received *</label><div class="cx-chips" id="cx-adv"></div></div>
+    <div id="cx-money"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" id="cx-save" onclick="saveCancel()">Cancel order</button>
+      <button class="btn btn-ghost" onclick="closeCancel()">Keep it</button>
     </div>
   </div>
 </div>
@@ -2078,7 +2112,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.5.0';
+const APP_VERSION = 'v5.6.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -2434,9 +2468,16 @@ window._cutlists       = {};
 window._carpenters     = [];
 
 const isDelivered = p => (p.status ?? 0) >= 4;
-const isArchived  = p => !!p.archived;
-const isReady     = p => (p.status ?? 0) === 3 && !p.onHold && !p.archived;
-const isOnHold    = p => !!p.onHold && !p.archived;
+// Cancelled orders (v5.6.0) are put away like archived ones: out of every list, total, the workload and the tablet,
+// with their own view (Overview → Cancelled) and report. A cancelled item (items[i].cancelledAt) stays on its order, struck through.
+const isCancelled = p => !!p.cancelled;
+const isArchived  = p => !!p.archived || isCancelled(p);
+const isReady     = p => (p.status ?? 0) === 3 && !p.onHold && !isArchived(p);
+const isOnHold    = p => !!p.onHold && !isArchived(p);
+const itemCancelled = it => !!it?.cancelledAt;
+const liveItems   = p => (p.items || []).filter(it => !itemCancelled(it));
+const CANCEL_REASONS = ['Customer cancelled', 'Price', 'Took too long', 'Duplicate order', 'Other'];
+const ADV_OUTCOMES = { kept: 'Advance kept', refunded: 'Advance refunded', adjusted: 'Advance adjusted in another order' };
 const isActive    = p => !isDelivered(p) && !isReady(p) && !isOnHold(p) && !isArchived(p);
 // When an order was created (createdAt is a server time; an order just saved on this device has none yet: now)
 const createdMs   = p => p.createdAt?.seconds != null ? p.createdAt.seconds * 1000 : p.createdAt?.toMillis ? p.createdAt.toMillis() : p.createdAt === null ? Date.now() : 0;
@@ -2568,7 +2609,10 @@ function buildCard(p) {
       ? `<button class="chip warn" onclick="resolveStuckFolder('${p.id}')" title="Stuck? Tap to fix">${svgi('clock', 11, 2)} Folder pending</button>`
       : `<div class="chip warn">${svgi('clock', 11, 2)} Folder pending</div>`;
   }
-  const archChip = p.archived ? `<div class="chip plain">Archived</div>` : '';
+  const archChip = (p.archived ? `<div class="chip plain">Archived</div>` : '')
+    + (isCancelled(p) ? `<div class="chip due" title="Cancelled ${escHtml(fmtFull(p.cancelledAt))}${p.cancelNote ? ' \u00B7 ' + escHtml(p.cancelNote) : ''}">\u2715 Cancelled \u00B7 ${escHtml(p.cancelReason || '')}</div>` : '');
+  const cxItems = (p.items || []).filter(itemCancelled).length;
+  const cxChip = cxItems && !isArchived(p) && !isDelivered(p) ? `<div class="chip plain" title="Items cancelled on this order (tap the card to see which)">\u2715 ${cxItems} item${cxItems === 1 ? '' : 's'} cancelled</div>` : '';
   // Modular / Other orders share the Plywood section, so their cards say which they are
   const typeChip = !(ready || hold) && (p.projectType === 'modular' || p.projectType === 'other') ? `<div class="chip plain">${escHtml(typeLabelOf(p))}</div>` : '';
   const sizeChip = jobSize(p) === 'b' ? '<div class="chip size-b">BIG</div>' : jobSize(p) === 's' ? '<div class="chip plain">Small</div>' : '';
@@ -2581,8 +2625,8 @@ function buildCard(p) {
   const botChip = p.bot && !isDelivered(p) ? `<div class="chip plain" title="Created by the AI assistant ${escHtml(p.bot)}">🤖 ${escHtml(p.bot)}</div>` : '';
   const lateChip = window._wl?.lateIds.has(p.id) ? `<div class="chip due" title="With the work in hand it would be ready about ${fmtDay(window._wl.fin[p.id])}, after its date">${svgi('clock', 11, 2)} Late risk</div>` : '';
   const cpChip = p.carpenter && !isDelivered(p) ? `<div class="chip plain" title="Carpenter">${svgi('user', 11, 2)} ${escHtml(p.carpenter)}</div>` : '';
-  const dlvN = (p.items || []).filter(it => it.deliveredAt).length;
-  const dlvChip = dlvN && !isDelivered(p) ? `<div class="chip s4" title="Items delivered so far (tap the card to see which)">Part delivered · ${dlvN}/${p.items.length}</div>` : '';
+  const dlvN = liveItems(p).filter(it => it.deliveredAt).length;
+  const dlvChip = dlvN && !isDelivered(p) ? `<div class="chip s4" title="Items delivered so far (tap the card to see which)">Part delivered · ${dlvN}/${liveItems(p).length}</div>` : '';
   // Cut list progress (pieces ticked off on the workshop tablet)
   // Counted in Nos (a "Wood Panel × 12 Nos" line counts as 12); a blank qty counts as 1.
   const cutPcs = window._cutlists[p.id]?.pieces || [];
@@ -2621,8 +2665,8 @@ function buildCard(p) {
 
   // Actions; drawing + cut list (the office's own prep work) get their own row above
   const acts = [], prep = [];
-  if (p.archived) {
-    if (window._isAdmin) acts.push(`<button class="pill-btn" onclick="restoreProject('${p.id}')">Restore order</button>`);
+  if (isArchived(p)) {
+    if (window._isAdmin) acts.push(isCancelled(p) ? `<button class="pill-btn" onclick="restoreCancelled('${p.id}')">Restore order</button>` : `<button class="pill-btn" onclick="restoreProject('${p.id}')">Restore order</button>`);
   } else {
     if (!window._isManager && !window._isDesigner) acts.push(`<button class="icon-btn" aria-label="${T('updateStatus')}" title="${T('updateStatus')}" onclick="openStatusModal('${p.id}')">${svgi('refresh', 15)}</button>`);
     if (window._isAdmin)    acts.push(`<button class="icon-btn" aria-label="${T('edit')}" title="${T('edit')}" onclick="openEditModal('${p.id}')">${svgi('edit', 15)}</button>`);
@@ -2642,7 +2686,7 @@ function buildCard(p) {
   if (p.phone) acts.push(`<a class="icon-btn" href="tel:${escHtml(p.phone)}" aria-label="${T('call')}" title="${T('call')}">${svgi('phone', 15)}</a>`);
   if (p.driveFolderUrl) {
     acts.push(`<a class="icon-btn has" href="${escHtml(p.driveFolderUrl)}" target="_blank" rel="noopener" aria-label="Drive folder" title="Open Drive folder">${svgi('folder', 15)}</a>`);
-  } else if (window._isAdmin && !p.archived && p.driveFolderStatus !== 'pending' && isDriveAutomationOn()) {
+  } else if (window._isAdmin && !isArchived(p) && p.driveFolderStatus !== 'pending' && isDriveAutomationOn()) {
     acts.push(`<button class="icon-btn" aria-label="Create Drive folder" title="${p.driveFolderStatus === 'failed' ? 'Retry Drive folder' : 'Create Drive folder'}" onclick="createFolderForProject('${p.id}')">${svgi('folder', 15)}</button>`);
   }
   // Production drawing: plain = pending, green = done, red = not needed. Admins and the designer tap to move it on.
@@ -2661,7 +2705,7 @@ function buildCard(p) {
   if (p.items?.length) {
     items = `<div><div class="dt-lbl">${T('itemsHdr')} (${p.items.length})</div>` + p.items.map(it => {
       const dims = [it.l, it.b, it.w].filter(Boolean).map(fmtSize).join(' × ');
-      return `<div class="dt-item"><div class="dt-item-n">${escHtml(it.name)}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div>${dims ? `<div class="dt-item-d">${escHtml(dims)}</div>` : ''}<div class="dt-item-q">${escHtml(it.qty)} ${escHtml(it.unit || 'Nos')}</div></div>`;
+      return `<div class="dt-item${itemCancelled(it) ? ' cncl' : ''}"><div class="dt-item-n">${escHtml(it.name)}${itemCancelled(it) ? `<span class="dt-note">\u2715 Cancelled ${fmtDay(new Date(it.cancelledAt + 'T00:00:00'))} \u00B7 ${escHtml(it.cancelReason || '')}</span>` : ''}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div>${dims ? `<div class="dt-item-d">${escHtml(dims)}</div>` : ''}<div class="dt-item-q">${escHtml(it.qty)} ${escHtml(it.unit || 'Nos')}</div></div>`;
     }).join('') + '</div>';
   }
   // Cut list progress, piece by piece (what the workshop has ticked on the tablet)
@@ -2681,7 +2725,7 @@ function buildCard(p) {
   const details = `<div class="oc-details">${sizeRow}${moveRow}${items}${cutRows}${specs}${internal}<div><div class="dt-lbl">${T('activityHdr')}</div><div class="tl" id="tl-${p.id}">${timelineHtml(log)}</div></div></div>`;
 
   return `
-  <div class="order-card ${p.archived ? 'archived' : ''} ${window._expandedCards.has(p.id) ? 'expanded' : ''}${movable ? ' movable' : ''}${isNew ? ' is-new' : ''}" id="card-${p.id}" style="--tone:${tone}">
+  <div class="order-card ${isArchived(p) ? 'archived' : ''} ${window._expandedCards.has(p.id) ? 'expanded' : ''}${movable ? ' movable' : ''}${isNew ? ' is-new' : ''}" id="card-${p.id}" style="--tone:${tone}">
     <div class="oc-top">
       <div>
         <div class="oc-name${isNew ? ' has-new' : ''}">${p.orderNo ? `<span class="ono">#${p.orderNo}</span>` : ''}${isNew ? `<span class="oc-cl">${escHtml(p.client)}</span>${newBadge}` : escHtml(p.client)}</div>
@@ -2689,7 +2733,7 @@ function buildCard(p) {
       </div>
       <div class="oc-days"><div class="oc-days-n">${daysText}</div><div class="oc-days-l">${daysLbl}</div></div>
     </div>
-    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${lateChip}${dsgChip}${botChip}${cpChip}${dlvChip}${holdChip}${folderChip}${archChip}</div>
+    <div class="oc-stage">${lead}<div class="chip s${stageIdx}">${stage.label}</div>${typeChip}${sizeChip}${lateChip}${dsgChip}${botChip}${cpChip}${dlvChip}${cxChip}${holdChip}${folderChip}${archChip}</div>
     <div class="oc-chips"><div class="chip plain">Due ${date}</div>${cutChip}${money}</div>
     <div class="note-block">
       <div class="note-row" onclick="toggleNoteBox(this)">${svgi('note', 13)}<div class="note-text ${latest ? 'has' : ''}">${latest || T('noActivity')}</div></div>
@@ -2792,7 +2836,8 @@ function applyFilters(p) {
   const tf = window._typeFilter;
   const sf = window._stageFilter;
   if (tf === 'delivered') { if (!isDelivered(p) || isArchived(p)) return false; }
-  else if (tf === 'archived') { if (!isArchived(p)) return false; }
+  else if (tf === 'archived') { if (!p.archived) return false; }
+  else if (tf === 'cancelled') { if (!isCancelled(p)) return false; }
   else if (tf === 'all') { if (isArchived(p)) return false; }
   else if (tf === 'overdue') { if (isDelivered(p) || isArchived(p) || daysLeft(p.deadline) >= 0) return false; }
   else if (tf === 'drawing') { if (!needsDrawing(p)) return false; }
@@ -3015,6 +3060,7 @@ function renderProjects() {
 
   // Filtered views (opened from Overview): flat list with a way back
   const label = tf === 'archived' ? 'Archived orders'
+    : tf === 'cancelled' ? 'Cancelled orders'
     : tf === 'overdue' ? 'Overdue orders (most overdue first)'
     : tf === 'drawing' ? 'Drawing pending (earliest due first)'
     : tf === 'delivered' ? 'Delivered orders'
@@ -3056,7 +3102,7 @@ const LAYERS = {
   'drawer': () => closeDrawer(),
   'project-modal': () => confirm('Close the order form without saving?') && (closeModal(), true),
   'cut-modal': () => confirm('Close the cut list without saving?') && (closeCutModal(), true),
-  'pay-modal': () => closePayModal(), 'status-modal': () => closeStatusModal(), 'order-modal': () => closeOrderModal(),
+  'pay-modal': () => closePayModal(), 'cancel-modal': () => closeCancel(), 'status-modal': () => closeStatusModal(), 'order-modal': () => closeOrderModal(),
   'settings-modal': () => closeSettingsModal(), 'stats-sheet-backdrop': () => closeStats(),
   'reports-view': () => closeReports(),
   'ph-sheet': () => phCloseSheet(), 'ph-search': () => document.getElementById('ph-search').classList.remove('open'), 'ph-order': () => phCloseOrder(),
@@ -3439,6 +3485,8 @@ const REPORTS = [
     note:'How each department has performed: delivered orders grouped by type (archived ones are not counted). The bar shows each department\'s share of the total value.',
     rows: () => (window._projects || []).filter(p => !isArchived(p) && isDelivered(p)),
     cards: ['Orders completed', 'Total value', 'Received'], countFirst:true, listTitle:'Performance by department', onlyDue:false, dept:true, ranged:true },
+  { id:'cancelled', label:'Cancelled', cancels:true, ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
+    note:'Orders and single items that were cancelled, by the day they were cancelled, and why. Cancelled orders are left out of every other report. Value is the order\u2019s total when it was cancelled. Tap an order to open it.' },
   { id:'machines', label:'Lathe & CNC', machines:true, ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
     note:'What the Lathe and CNC machines did and earned, from their own orders and from pieces linked from other orders. Nos count by the day each piece was done on the tablet. Earnings count in the period the machine finished its last piece of an order (or the delivery date for orders without a cut list): a Lathe / CNC order earns its whole amount unless its Lathe / CNC work box is filled; other orders earn what is in those boxes. These are shares of the order value, not extra turnover.' },
   { id:'cutcust', label:'Cuts by customer', cuts:'cust', ranged:true, rows: () => [], cards: ['', '', ''], listTitle: '',
@@ -3486,6 +3534,39 @@ function machinesHtml(rng) {
       <div class="rp-row hd mc"><div>Order</div><div class="dt">Finished</div><div class="n">Nos in period</div><div class="n">Earned</div></div>${body}</div>`;
   };
   return `<div class="rp-cards c4">${cards}</div>${table('lathe')}${table('cnc')}`;
+}
+
+// ── Cancelled orders and items (v5.6.0), by the day they were cancelled ──
+function cancelsHtml(rng) {
+  const r = rng.r, inR = d => !!d && (!r || (d >= r[0] && d <= r[1]));
+  const all = window._projects || [];
+  const orders = all.filter(p => isCancelled(p) && inR(p.cancelledAt)).sort((a, b) => String(b.cancelledAt).localeCompare(String(a.cancelledAt)));
+  const items = [];
+  all.filter(p => !isCancelled(p)).forEach(p => (p.items || []).forEach(it => { if (itemCancelled(it) && inR(it.cancelledAt)) items.push({ p, it }); }));
+  items.sort((a, b) => String(b.it.cancelledAt).localeCompare(String(a.it.cancelledAt)));
+  const value = orders.reduce((t, p) => t + (Number(p.amount) || 0), 0), adv = orders.reduce((t, p) => t + (Number(p.advance) || 0), 0);
+  const refunded = orders.filter(p => p.cancelAdvance === 'refunded').reduce((t, p) => t + (Number(p.advance) || 0), 0);
+  const by = new Map();
+  const add = (reason, o, i, v) => { const k = reason || 'No reason'; const z = by.get(k) || by.set(k, { k, o: 0, i: 0, v: 0 }).get(k); z.o += o; z.i += i; z.v += v; };
+  orders.forEach(p => add(p.cancelReason, 1, 0, Number(p.amount) || 0));
+  items.forEach(({ it }) => add(it.cancelReason, 0, 1, 0));
+  const reasons = [...by.values()].sort((a, b) => (b.o + b.i) - (a.o + a.i) || b.v - a.v);
+  const card = (lbl, num, sub, kc) => `<div class="rp-card" style="--kc:${kc}"><div class="rp-lbl">${lbl}</div><div class="rp-num">${num}</div>${sub ? `<div class="rp-sub">${sub}</div>` : ''}</div>`;
+  const cards = card('Orders cancelled', orders.length, r ? 'in this period' : 'all time', 'var(--red)')
+    + card('Value cancelled', rupee(value), 'total of those orders', 'var(--clay)')
+    + card('Advance', rupee(adv), adv ? `${rupee(refunded)} refunded, ${rupee(adv - refunded)} kept or adjusted` : 'none was paid', 'var(--amber)')
+    + card('Items cancelled', items.length, 'on orders that went ahead', 'var(--ink)');
+  const why = (reason, note) => escHtml(reason || '—') + (note ? `<small>${escHtml(note)}</small>` : '');
+  const tbl = (title, n, word, head, body, empty) => `<div class="rp-table" style="margin-bottom:16px"><div class="rp-table-h">${title}<span>${n} ${n === 1 ? word : word + 's'}</span></div>${head}${body || `<div class="rp-empty">${empty}</div>`}</div>`;
+  return `<div class="rp-cards c4">${cards}</div>`
+    + tbl('By reason', reasons.length, 'reason', '<div class="rp-row hd cw"><div>Reason</div><div class="n">Orders</div><div class="n">Items</div><div class="n hide-m">Value</div></div>',
+      reasons.map(z => `<div class="rp-row cw"><div class="rp-who"><b>${escHtml(z.k)}</b></div><div class="n"><b>${z.o || '—'}</b></div><div class="n">${z.i || '—'}</div><div class="n hide-m">${z.v ? rupee(z.v) : '—'}</div></div>`).join(''), `Nothing cancelled${r ? ' in this period' : ''}.`)
+    + tbl('Cancelled orders', orders.length, 'order', '<div class="rp-row hd mc"><div>Order</div><div class="dt">Cancelled</div><div class="n">Reason</div><div class="n">Value</div></div>',
+      orders.map(p => `<div class="rp-row mc" onclick="openOrderModal('${p.id}')"><div class="rp-who"><b>${p.orderNo ? '#' + p.orderNo + ' ' : ''}${escHtml(p.client || '')}</b><small>${escHtml(p.item || typeLabelOf(p))}${Number(p.advance) ? ' \u00B7 ' + escHtml(ADV_OUTCOMES[p.cancelAdvance] || 'Advance ' + rupee(Number(p.advance))) : ''}</small></div>
+        <div class="dt">${fmtFull(p.cancelledAt)}</div><div class="n rp-who">${why(p.cancelReason, p.cancelNote)}</div><div class="n">${Number(p.amount) ? rupee(Number(p.amount)) : '—'}</div></div>`).join(''), `No orders cancelled${r ? ' in this period' : ''}.`)
+    + tbl('Cancelled items', items.length, 'item', '<div class="rp-row hd mc"><div>Item</div><div class="dt">Cancelled</div><div class="n">Reason</div><div class="n">Qty</div></div>',
+      items.map(({ p, it }) => `<div class="rp-row mc" onclick="openOrderModal('${p.id}')"><div class="rp-who"><b>${escHtml(it.name)}</b><small>${p.orderNo ? '#' + p.orderNo + ' ' : ''}${escHtml(p.client || '')}</small></div>
+        <div class="dt">${fmtFull(it.cancelledAt)}</div><div class="n rp-who">${why(it.cancelReason, it.cancelNote)}</div><div class="n">${escHtml(it.qty || '1')} ${escHtml(it.unit || 'Nos')}</div></div>`).join(''), `No single items cancelled${r ? ' in this period' : ''}.`);
 }
 
 // ── Cut list reports: per customer, and the most cut sizes ──
@@ -3625,7 +3706,7 @@ function cftHtml(rng) {
       <div class="n"><b>${fmtCft(z.done)}</b></div><div class="n">${total ? Math.round(z.done / total * 100) + '%' : '—'}</div><div class="n hide-m">${Math.round(z.nos * 100) / 100}</div></div>`).join('')
     : `<div class="rp-empty">No wood cut${r ? ' in this period' : ' yet'}.</div>`;
   const woodsOf = o => [...o.woods.entries()].sort((a, b) => b[1] - a[1]).map(([w, v]) => `${w} ${fmtCft(v)}`).join(', ') || '—';
-  const body = orders.length ? orders.map(o => `<div class="rp-row cf" onclick="openOrderModal('${o.p.id}')"><div class="rp-who"><b>${o.p.orderNo ? '#' + o.p.orderNo + ' ' : ''}${escHtml(o.name)}</b><small>${escHtml(o.p.item || typeLabelOf(o.p))} · ${escHtml(typeLabelOf(o.p))}${isDelivered(o.p) ? ' · Delivered' : ''}</small></div>
+  const body = orders.length ? orders.map(o => `<div class="rp-row cf" onclick="openOrderModal('${o.p.id}')"><div class="rp-who"><b>${o.p.orderNo ? '#' + o.p.orderNo + ' ' : ''}${escHtml(o.name)}</b><small>${escHtml(o.p.item || typeLabelOf(o.p))} · ${escHtml(typeLabelOf(o.p))}${isCancelled(o.p) ? ' · Cancelled' : isDelivered(o.p) ? ' · Delivered' : ''}</small></div>
       <div class="n hide-m">${fmtCft(o.list)}</div><div class="n"><b>${o.done ? fmtCft(o.done) : '—'}</b></div><div class="n">${o.pend ? fmtCft(o.pend) : '—'}</div><div class="hide-m rp-wood">${escHtml(woodsOf(o))}</div></div>`).join('')
     : `<div class="rp-empty">${q ? 'No orders match “' + escHtml(q) + '”.' : 'No wood cut' + (r ? ' in this period.' : ' yet.')}</div>`;
   return { filters: '', html: `<div class="rp-cards c4">${cards}</div>
@@ -3766,18 +3847,18 @@ function renderOrderModal() {
   const bal = balOf(p);
   const fact = (k, v) => `<div><div class="od-k">${k}</div><div class="od-v">${v}</div></div>`;
   // Items: each one can be ticked Delivered (admins), with the day it went; delivered ones can go on a challan.
-  const dl = (p.items || []).filter(it => it.deliveredAt).length, nItems = (p.items || []).length;
-  const dlvCell = (it, i) => it.deliveredAt
-    ? (admin ? `<button class="dlv on" title="Delivered — tap to undo" onclick="toggleItemDelivered('${p.id}', ${i})">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</button>` : `<span class="dlv on">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</span>`)
-    : (admin ? `<button class="dlv" onclick="toggleItemDelivered('${p.id}', ${i})">Deliver</button>` : (dl ? '<span class="dlv">Pending</span>' : ''));
-  const items = nItems ? `<div class="od-sec"><div class="dt-lbl od-items-h"><span>${T('itemsHdr')} (${nItems})${dl ? ` \u00B7 ${dl} delivered` : ''}</span>${admin ? `<span>${dl < nItems ? `<button class="od-link" onclick="markAllDelivered('${p.id}')">Mark all delivered</button>` : ''}${dl ? `<button class="od-link" onclick="printChallan('${p.id}')">Print challan</button>` : ''}</span>` : ''}</div>` + p.items.map((it, i) => {
+  // An item not yet delivered can be cancelled (v5.6.0): it stays here struck through, out of every count.
+  const live = liveItems(p), dl = live.filter(it => it.deliveredAt).length, nItems = live.length, cx = (p.items || []).length - nItems;
+  const items = (p.items || []).length ? `<div class="od-sec"><div class="dt-lbl od-items-h"><span>${T('itemsHdr')} (${nItems})${dl ? ` \u00B7 ${dl} delivered` : ''}${cx ? ` \u00B7 ${cx} cancelled` : ''}</span>${admin && !isCancelled(p) ? `<span>${dl < nItems ? `<button class="od-link" onclick="markAllDelivered('${p.id}')">Mark all delivered</button>` : ''}${dl ? `<button class="od-link" onclick="printChallan('${p.id}')">Print challan</button>` : ''}</span>` : ''}</div>` + p.items.map((it, i) => {
       const dims = [it.l, it.b, it.w].filter(Boolean).map(fmtSize).join(' × ');
-      return `<div class="dt-item ${it.deliveredAt ? 'dlvd' : ''}"><div class="dt-item-n">${escHtml(it.name)}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div>${dims ? `<div class="dt-item-d">${escHtml(dims)}</div>` : ''}<div class="dt-item-q">${escHtml(it.qty)} ${escHtml(it.unit || 'Nos')}</div>${dlvCell(it, i)}</div>`;
+      return `<div class="dt-item ${it.deliveredAt ? 'dlvd' : ''}${itemCancelled(it) ? ' cncl' : ''}"><div class="dt-item-n">${escHtml(it.name)}${itemCxNote(it)}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div>${dims ? `<div class="dt-item-d">${escHtml(dims)}</div>` : ''}<div class="dt-item-q">${escHtml(it.qty)} ${escHtml(it.unit || 'Nos')}</div>${itemBtns(p, it, i, admin, dl)}</div>`;
     }).join('') + '</div>' : '';
+  const cxInfo = isCancelled(p) ? `<div class="od-sec od-cx"><b>\u2715 Cancelled ${escHtml(fmtFull(p.cancelledAt))}</b> \u00B7 ${escHtml(p.cancelReason || '')}${p.cancelNote ? ' \u00B7 ' + escHtml(p.cancelNote) : ''}${p.cancelAdvance ? '<br>' + escHtml(ADV_OUTCOMES[p.cancelAdvance] || '') : ''}</div>` : '';
   const specs = p.notes ? `<div class="od-sec"><div class="dt-lbl">Specs</div><div class="dt-specs">${escHtml(p.notes)}</div></div>` : '';
   const internal = p.internalNotes ? `<div class="od-sec"><div class="dt-lbl">Internal notes</div><div class="dt-specs">${escHtml(p.internalNotes)}</div></div>` : '';
   document.getElementById('od-body').innerHTML = `
-    <div class="od-sub"><div class="chip plain">${escHtml(typeLabelOf(p))}</div><div class="chip plain">${stage}</div>${p.archived ? '<div class="chip plain">Archived</div>' : ''}</div>
+    <div class="od-sub"><div class="chip plain">${escHtml(typeLabelOf(p))}</div><div class="chip plain">${stage}</div>${p.archived ? '<div class="chip plain">Archived</div>' : ''}${isCancelled(p) ? '<div class="chip due">\u2715 Cancelled</div>' : ''}</div>
+    ${cxInfo}
     <div class="od-grid">
       ${fact('Description', p.item ? escHtml(p.item) : '—')}
       ${fact('Phone', p.phone ? `<a href="tel:${escHtml(p.phone)}">${escHtml(p.phone)}</a>` : '—')}
@@ -3794,6 +3875,7 @@ function renderOrderModal() {
     <div class="od-acts">
       ${money && bal ? `<button class="btn btn-primary" onclick="openPayModal('${p.id}')">Add payment</button>` : ''}
       ${admin ? `<button class="btn btn-ghost" onclick="openEditFromDetails('${p.id}')">Edit order</button>` : ''}
+      ${admin && !p.archived ? (isCancelled(p) ? `<button class="btn btn-ghost" onclick="restoreCancelled('${p.id}')">Restore order</button>` : !isDelivered(p) ? `<button class="btn btn-danger" onclick="openCancel('${p.id}')">Cancel order</button>` : '') : ''}
       ${p.driveFolderUrl ? `<a class="btn btn-ghost" href="${escHtml(p.driveFolderUrl)}" target="_blank" rel="noopener">Drive folder</a>` : ''}
       <button class="btn btn-ghost" onclick="closeOrderModal()">Close</button>
     </div>`;
@@ -3848,14 +3930,15 @@ function syncDeliveredPieces() {
 }
 async function saveDelivery(p, items, text) {
   const patch = { items, activityLog: _arrayUnion({ text, time: new Date().toISOString() }), updatedAt: _serverTimestamp() };
-  if (!isDelivered(p) && items.every(it => it.deliveredAt) && confirm('All items are delivered. Mark the order Delivered?')) {
+  const live = items.filter(it => !itemCancelled(it));
+  if (!isDelivered(p) && live.length && live.every(it => it.deliveredAt) && confirm('All items are delivered. Mark the order Delivered?')) {
     patch.status = 4; patch.deliveredAt = todayYmd();
   }
   fsDone(_updateDoc(_doc(_db, 'projects', p.id), patch), patch.status === 4 ? 'Order marked Delivered' : 'Delivery saved');
 }
 async function toggleItemDelivered(id, i) {
   if (!window._isAdmin) return;
-  const p = (window._projects || []).find(x => x.id === id); const it = p?.items?.[i]; if (!it) return;
+  const p = (window._projects || []).find(x => x.id === id); const it = p?.items?.[i]; if (!it || itemCancelled(it)) return;
   if (it.deliveredAt && !confirm(`Mark \u201C${it.name}\u201D as not delivered?`)) return;
   const items = p.items.map((x, k) => k !== i ? x : (() => { const y = { ...x }; if (x.deliveredAt) delete y.deliveredAt; else y.deliveredAt = todayYmd(); return y; })());
   await saveDelivery(p, items, it.deliveredAt ? `Delivery undone: ${it.name}` : `Delivered: ${it.name} (${it.qty} ${it.unit || 'Nos'})`);
@@ -3871,9 +3954,9 @@ async function toggleItemDelivered(id, i) {
 function markAllDelivered(id) {
   if (!window._isAdmin) return;
   const p = (window._projects || []).find(x => x.id === id); if (!p?.items?.length) return;
-  const left = p.items.filter(it => !it.deliveredAt);
+  const left = p.items.filter(it => !it.deliveredAt && !itemCancelled(it));
   if (!left.length || !confirm(`Mark ${left.length} item${left.length === 1 ? '' : 's'} delivered today?`)) return;
-  saveDelivery(p, p.items.map(it => it.deliveredAt ? it : { ...it, deliveredAt: todayYmd() }), `Delivered: ${left.map(it => it.name).join(', ')}`);
+  saveDelivery(p, p.items.map(it => it.deliveredAt || itemCancelled(it) ? it : { ...it, deliveredAt: todayYmd() }), `Delivered: ${left.map(it => it.name).join(', ')}`);
 }
 // Delivery challan (A5, no amounts): the items delivered today, or every delivered item when none went today;
 // the items still to come are listed under it.
@@ -3883,7 +3966,7 @@ function printChallan(id) {
   let sent = all.filter(it => it.deliveredAt === t);
   if (!sent.length) sent = all.filter(it => it.deliveredAt);
   const day = sent.map(it => it.deliveredAt).sort().pop() || t;
-  const left = all.filter(it => !it.deliveredAt);
+  const left = all.filter(it => !it.deliveredAt && !itemCancelled(it));
   const nos = its => Math.round(its.filter(it => (it.unit || 'Nos') === 'Nos').reduce((s, it) => s + (parseFloat(it.qty) || 1), 0) * 100) / 100;
   const dims = it => [it.l, it.b, it.w].filter(Boolean).map(fmtSize).join(' × ');
   printPage(`Challan ${p.orderNo || ''}`, `
@@ -3919,6 +4002,132 @@ document.addEventListener('click', e => {
   if (String(window.getSelection?.() || '').trim()) return;   // selecting text to copy it
   openOrderModal(card.id.slice(5), true);
 });
+
+// ── Cancelling (v5.6.0, admins): a whole order, or one item that isn't delivered yet. A reason is always asked.
+// A cancelled order keeps its number and stage and is put away (isArchived); Restore brings it back where it was.
+// A cancelled item stays on its order struck through; its pieces not yet cut leave the cut list (so they leave the
+// workshop tablet) and are kept on the item (cancelledPieces / cancelledGroups) to come back if it is restored.
+// Pieces already cut stay on the list, ticked: that wood was used.
+const itemCxNote = it => itemCancelled(it) ? `<span class="dt-note cx">\u2715 Cancelled ${fmtDay(new Date(it.cancelledAt + 'T00:00:00'))} \u00B7 ${escHtml(it.cancelReason || '')}${it.cancelNote ? ' \u00B7 ' + escHtml(it.cancelNote) : ''}</span>` : '';
+function itemBtns(p, it, i, admin, dl) {
+  const day = d => fmtDay(new Date(d + 'T00:00:00'));
+  if (itemCancelled(it)) return admin && !isCancelled(p) ? `<button class="dlv x" title="Cancelled \u2014 tap to restore" onclick="restoreItem('${p.id}', ${i})">\u2715 ${day(it.cancelledAt)}</button>` : `<span class="dlv x">\u2715 ${day(it.cancelledAt)}</span>`;
+  if (it.deliveredAt) return admin ? `<button class="dlv on" title="Delivered \u2014 tap to undo" onclick="toggleItemDelivered('${p.id}', ${i})">\u2713 ${day(it.deliveredAt)}</button>` : `<span class="dlv on">\u2713 ${day(it.deliveredAt)}</span>`;
+  if (!admin) return dl ? '<span class="dlv">Pending</span>' : '';
+  if (isCancelled(p)) return '';
+  return `<span class="dlv-pair"><button class="dlv" onclick="toggleItemDelivered('${p.id}', ${i})">Deliver</button><button class="dlv cxb" title="Cancel this item" aria-label="Cancel ${escHtml(it.name)}" onclick="openCancel('${p.id}', ${i})">Cancel</button></span>`;
+}
+window._cx = null;
+function openCancel(id, i = null, reason = '') {
+  if (!window._isAdmin) return;
+  const p = (window._projects || []).find(x => x.id === id); if (!p) return;
+  const it = i == null ? null : p.items?.[i];
+  if (i != null && (!it || it.deliveredAt || itemCancelled(it))) return;
+  window._cx = { id, i, reason, adv: '' };
+  const g = id => document.getElementById(id);
+  g('cx-title').textContent = it ? 'Cancel item' : 'Cancel order';
+  g('cx-save').textContent = it ? 'Cancel item' : 'Cancel order';
+  g('cx-info').innerHTML = `<strong style="color:var(--ink)">${p.orderNo ? '#' + p.orderNo + ' ' : ''}${escHtml(p.client)}</strong>`
+    + (it ? ` \u00B7 ${escHtml(it.name)} (${escHtml(it.qty || '1')} ${escHtml(it.unit || 'Nos')})<br><small>Pieces of it not yet cut come off the cut list and the workshop tablet; cut pieces stay.</small>`
+      : `<br><small>It leaves the running lists, the workload and the workshop tablet, and keeps its number. You can restore it.</small>`);
+  g('cx-note').value = '';
+  const adv = Number(p.advance) || 0;
+  g('cx-adv-f').style.display = !it && adv > 0 ? '' : 'none';
+  g('cx-adv-l').textContent = `Advance received (${rupee(adv)}) *`;
+  // An item has no price of its own: the order's total (and Lathe / CNC share) can be changed here
+  const mbox = (k, lbl, v) => `<div class="field"><label>${lbl}</label><input type="number" inputmode="numeric" id="cx-${k}" value="${v}" placeholder="0"></div>`;
+  g('cx-money').innerHTML = it ? `<div class="cx-money-h">Change the amount? <small>(leave as it is if the price stays)</small></div>`
+    + mbox('amount', 'Total amount (\u20B9)', Number(p.amount) || '')
+    + (Number(p.latheValue) ? mbox('lathe', 'Lathe work (\u20B9)', p.latheValue) : '') + (Number(p.cncValue) ? mbox('cnc', 'CNC work (\u20B9)', p.cncValue) : '') : '';
+  renderCancelChips();
+  const el = g('cancel-modal');
+  el.classList.add('open');
+  el.onclick = e => { if (e.target === el) closeCancel(); };
+}
+function renderCancelChips() {
+  const x = window._cx; if (!x) return;
+  const chip = (on, fn, l) => `<button type="button" class="rp-rg ${on ? 'on' : ''}" onclick="${fn}">${escHtml(l)}</button>`;
+  document.getElementById('cx-reasons').innerHTML = CANCEL_REASONS.map(r => chip(x.reason === r, `_cx.reason=${JSON.stringify(r).replace(/"/g, '&quot;')};renderCancelChips()`, r)).join('');
+  document.getElementById('cx-adv').innerHTML = Object.entries({ kept: 'Kept', refunded: 'Refunded', adjusted: 'Adjusted in another order' }).map(([k, l]) => chip(x.adv === k, `_cx.adv='${k}';renderCancelChips()`, l)).join('');
+}
+function closeCancel() { document.getElementById('cancel-modal').classList.remove('open'); window._cx = null; }
+async function saveCancel() {
+  const x = window._cx; if (!x || !window._isAdmin) return;
+  const p = (window._projects || []).find(q => q.id === x.id); if (!p) return closeCancel();
+  if (!x.reason) { showToast('Pick a reason'); return; }
+  const note = document.getElementById('cx-note').value.trim(), day = todayYmd(), by = window._currentUser?.email || '';
+  const why = x.reason + (note ? ' \u00B7 ' + note : '');
+  if (x.i == null) {
+    const adv = Number(p.advance) || 0;
+    if (adv > 0 && !x.adv) { showToast('Say what happens to the advance'); return; }
+    const text = `\u2715 Order cancelled: ${why}${adv > 0 ? ' \u00B7 ' + ADV_OUTCOMES[x.adv] : ''}`;
+    fsDone(_updateDoc(_doc(_db, 'projects', p.id), { cancelled: true, cancelledAt: day, cancelReason: x.reason, cancelNote: note, cancelAdvance: adv > 0 ? x.adv : '', cancelledBy: by,
+      activityLog: _arrayUnion({ text, time: new Date().toISOString() }), updatedAt: _serverTimestamp() }), 'Order cancelled');
+    window._history?.(p.id, 'order', 'cancel order', [{ path: 'cancelled', before: false, after: true }]);
+    closeCancel();
+    return;
+  }
+  const it = p.items?.[x.i]; if (!it || it.deliveredAt || itemCancelled(it)) return closeCancel();
+  const c = window._cutlists?.[p.id];
+  if (c?.queued) { showToast('This order\u2019s cut list has changes waiting to sync on this phone: try again once they are sent'); return; }
+  // The item's pieces not yet cut, turned or done on CNC leave the cut list (with a product whose parts all go)
+  const done = pc => pc.done || pc.turned || pc.cnc;
+  const mine = c?.pieces?.length ? piecesOfItem(c, p.items, it) : [];
+  const gone = mine.filter(pc => !done(pc)), goneIds = new Set(gone.map(pc => pc.id));
+  const pieces = (c?.pieces || []).filter(pc => !goneIds.has(pc.id));
+  const goneGroups = (c?.groups || []).filter(g => mine.some(pc => pc.group === g.id) && !pieces.some(pc => pc.group === g.id));
+  const groups = (c?.groups || []).filter(g => !goneGroups.includes(g));
+  const nos = Math.round(gone.reduce((t, pc) => t + (parseFloat(pc.qty) || 1), 0) * 100) / 100;
+  const line = `\u2715 \u0930\u0926\u094D\u0926 / Cancelled: ${it.name}${nos ? ` (${nos} Nos)` : ''} \u2014 \u092E\u0924 \u0915\u093E\u091F\u094B / don't cut`;
+  const num = k => { const el = document.getElementById('cx-' + k); return el ? (parseFloat(el.value) || 0) : null; };
+  const patch = { updatedAt: _serverTimestamp() }, money = [];
+  [['amount', 'amount', 'total'], ['lathe', 'latheValue', 'lathe'], ['cnc', 'cncValue', 'CNC']].forEach(([k, f, l]) => {
+    const v = num(k); if (v != null && v !== (Number(p[f]) || 0)) { patch[f] = v; money.push(`${l} ${rupee(Number(p[f]) || 0)} \u2192 ${rupee(v)}`); }
+  });
+  const items = p.items.map((y, k) => k !== x.i ? y : { ...y, id: y.id || 'i' + rid(), cancelledAt: day, cancelReason: x.reason, cancelNote: note,
+    ...(gone.length ? { cancelledPieces: gone } : {}), ...(goneGroups.length ? { cancelledGroups: goneGroups } : {}) });
+  patch.items = items;
+  patch.activityLog = _arrayUnion({ text: `\u2715 Item cancelled: ${it.name} (${it.qty || '1'} ${it.unit || 'Nos'}) \u00B7 ${why}${money.length ? ' \u00B7 ' + money.join(', ') : ''}${gone.length ? ` \u00B7 ${nos} Nos taken off the cut list` : ''}`, time: new Date().toISOString() });
+  fsDone(_updateDoc(_doc(_db, 'projects', p.id), patch), 'Item cancelled');
+  if (gone.length) {
+    const notes = [c.notes || '', line].filter(Boolean).join('\n');
+    c.pieces = pieces; c.groups = groups; c.notes = notes;
+    fsDone(_updateDoc(_doc(_db, 'cutlists', p.id), { pieces, groups, notes, updatedAt: _serverTimestamp() }));
+  }
+  window._history?.(p.id, 'order', 'cancel item', [{ path: `items[${x.i}]`, before: it, after: items[x.i] }]);
+  closeCancel();
+  // Everything cancelled: offer to cancel the order; everything left delivered: offer to mark it Delivered
+  const live = items.filter(y => !itemCancelled(y));
+  if (!live.length) { if (confirm('Every item on this order is cancelled. Cancel the whole order too?')) setTimeout(() => openCancel(p.id, null, x.reason), 80); }
+  else if (!isDelivered(p) && live.every(y => y.deliveredAt) && confirm('All the other items are delivered. Mark the order Delivered?'))
+    fsDone(_updateDoc(_doc(_db, 'projects', p.id), { status: 4, deliveredAt: day, updatedAt: _serverTimestamp() }), 'Order marked Delivered');
+}
+window.restoreCancelled = function(id) {
+  if (!window._isAdmin) return;
+  const p = (window._projects || []).find(x => x.id === id); if (!p || !isCancelled(p)) return;
+  if (!confirm(`Restore this order? It comes back at ${getPipeline()[Math.min(p.status || 0, 4)].label}.`)) return;
+  fsDone(_updateDoc(_doc(_db, 'projects', id), { cancelled: false, cancelledAt: '', cancelReason: '', cancelNote: '', cancelAdvance: '', cancelledBy: '',
+    activityLog: _arrayUnion({ text: `Order restored (it was cancelled: ${p.cancelReason || ''})`, time: new Date().toISOString() }), updatedAt: _serverTimestamp() }), '\u2705 Order restored');
+  window._history?.(id, 'order', 'restore order', [{ path: 'cancelled', before: true, after: false }]);
+};
+function restoreItem(id, i) {
+  if (!window._isAdmin) return;
+  const p = (window._projects || []).find(x => x.id === id); const it = p?.items?.[i]; if (!it || !itemCancelled(it)) return;
+  if (!confirm(`Restore \u201C${it.name}\u201D? Its pieces go back on the cut list.`)) return;
+  const c = window._cutlists?.[id];
+  if (c?.queued) { showToast('This order\u2019s cut list has changes waiting to sync on this phone: try again once they are sent'); return; }
+  const { cancelledAt: _a, cancelReason: _r, cancelNote: _n, cancelledPieces: back = [], cancelledGroups: backG = [], ...rest } = it;
+  const items = p.items.map((y, k) => k === i ? rest : y);
+  fsDone(_updateDoc(_doc(_db, 'projects', id), { items, activityLog: _arrayUnion({ text: `Item restored: ${it.name} (${it.qty || '1'} ${it.unit || 'Nos'})`, time: new Date().toISOString() }), updatedAt: _serverTimestamp() }), 'Item restored');
+  if (c && (back.length || backG.length)) {
+    const ids = new Set((c.pieces || []).map(pc => pc.id)), gids = new Set((c.groups || []).map(g => g.id));
+    const pieces = [...(c.pieces || []), ...back.filter(pc => !ids.has(pc.id))], groups = [...(c.groups || []), ...backG.filter(g => !gids.has(g.id))];
+    const notes = (c.notes || '').split('\n').filter(l => !(l.startsWith('\u2715 ') && l.includes('Cancelled: ' + it.name))).join('\n');
+    c.pieces = pieces; c.groups = groups; c.notes = notes;
+    fsDone(_updateDoc(_doc(_db, 'cutlists', id), { pieces, groups, notes, updatedAt: _serverTimestamp() }));
+  }
+  window._history?.(id, 'order', 'restore item', [{ path: `items[${i}]`, before: it, after: rest }]);
+}
 
 // ── Add payment ──
 function openPayModal(id) {
@@ -4155,6 +4364,11 @@ function renderReports() {
     if (window._odId) renderOrderModal();
     return;
   }
+  if (rep.cancels) {
+    document.getElementById('rp-body').innerHTML = `<div class="rp-filters">${rangeBar}${customBar}</div><div class="rp-info"><div class="rp-note">${rep.note}</div></div>${cancelsHtml(rng)}`;
+    if (window._odId) renderOrderModal();
+    return;
+  }
   if (rep.machines) {
     document.getElementById('rp-body').innerHTML = `<div class="rp-filters">${rangeBar}${customBar}</div><div class="rp-info"><div class="rp-note">${rep.note}</div></div>${machinesHtml(rng)}`;
     if (window._odId) renderOrderModal();
@@ -4200,7 +4414,8 @@ function updateStats() {
   const nonDel = all.filter(p => !isDelivered(p) && !isOnHold(p) && !isArchived(p));
   [0,1,2,3].forEach(s => set('sst-' + s, nonDel.filter(p => (p.status ?? 0) === s).length));
   set('sst-4', all.filter(p => isDelivered(p) && !isArchived(p)).length);
-  set('sst-a', all.filter(isArchived).length);
+  set('sst-a', all.filter(p => p.archived).length);
+  set('sst-c', all.filter(isCancelled).length);
 }
 
 function openStats()  { document.getElementById('stats-sheet-backdrop')?.classList.add('open'); }
@@ -4210,6 +4425,13 @@ function jumpToStage(stage) {
   window._stageFilter = String(stage);
   window._typeFilter  = stage === 4 ? 'delivered' : 'all';
   closeStats();
+  renderProjects();
+}
+function jumpToCancelled() {
+  window._stageFilter = 'all';
+  window._typeFilter  = 'cancelled';
+  closeStats();
+  if (isPh()) { window._ph.tab = 'orders'; window._ph.filter = 'cancelled'; }
   renderProjects();
 }
 function jumpToArchived() {
@@ -4282,7 +4504,7 @@ function openEditModal(id) {
   document.getElementById('items-edit-list').innerHTML = '';
   document.getElementById('items-from-cut').style.display = window._isAdmin && isCopyBackOn() && (window._cutlists[id]?.pieces?.length || window._cutlists[id]?.groups?.length) ? '' : 'none';
   // An item's delivery tick (deliveredAt) rides along on its row, so editing the order keeps it.
-  (p.items || []).forEach(it => { const r = addItemRow(it.name, prettySize(it.l), prettySize(it.b), prettySize(it.w), it.qty, it.unit||'Nos', it.note||'', it.id||''); if (it.deliveredAt) r.dataset.dlv = it.deliveredAt; });
+  (p.items || []).forEach(it => { const r = addItemRow(it.name, prettySize(it.l), prettySize(it.b), prettySize(it.w), it.qty, it.unit||'Nos', it.note||'', it.id||''); if (it.deliveredAt) r.dataset.dlv = it.deliveredAt; if (itemCancelled(it)) { r.classList.add('cncl'); r.title = 'Cancelled \u2014 restore it from the order view'; } });
   selectType(p.projectType || 'woodwork');
   window._editStatus = p.status ?? 0;
   renderStatusSel('status-selector-opts', p.status ?? 0, false);
@@ -4398,7 +4620,7 @@ function copyCutToItems() {
 }
 // "6 items · 13 Nos" next to the Items heading (rows without a name don't count).
 function updateItemsSum() {
-  const rows = [...document.querySelectorAll('#items-edit-list .item-edit-row')].filter(r => r.querySelector('.item-name-inp').value.trim());
+  const rows = [...document.querySelectorAll('#items-edit-list .item-edit-row:not(.cncl)')].filter(r => r.querySelector('.item-name-inp').value.trim());
   const nos = Math.round(rows.filter(r => r.querySelector('.item-unit-sel').value === 'Nos')
     .reduce((t, r) => t + (parseFloat(r.querySelector('.item-qty-inp').value) || 1), 0) * 100) / 100;
   document.getElementById('items-sum').textContent = rows.length ? `${rows.length} item${rows.length === 1 ? '' : 's'}${nos ? ' · ' + nos + ' Nos' : ''}` : '';
@@ -4457,6 +4679,7 @@ document.addEventListener('keydown', e => {
   const open = id => document.getElementById(id)?.classList.contains('open');
   if (open('drawer'))                   closeDrawer();
   else if (open('pay-modal'))            closePayModal();
+  else if (open('cancel-modal'))         closeCancel();
   else if (open('order-modal'))          closeOrderModal();
   else if (open('status-modal'))         closeStatusModal();
   else if (open('settings-modal'))       closeSettingsModal();
@@ -4563,7 +4786,7 @@ document.addEventListener('keydown', e => {
 // the order's type, so a lathe order's pieces go to the Lathe tab unless one is moved to CNC (e.g. pillar + mihrab).
 const defaultStep = p => p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : '';
 const pieceStep = (pc, p) => pc.step ?? defaultStep(p);
-const cutMeta = p => ({ rank: p.rank ?? null, dept: p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : 'wood', orderNo: p.orderNo || 0, client: p.client || '', title: p.item || '', deadline: p.deadline || '', hidden: !!p.archived || (p.status ?? 0) >= 4 });
+const cutMeta = p => ({ rank: p.rank ?? null, dept: p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : 'wood', orderNo: p.orderNo || 0, client: p.client || '', title: p.item || '', deadline: p.deadline || '', hidden: !!p.archived || !!p.cancelled || (p.status ?? 0) >= 4 });
 // Keeps each cut list's name / number / deadline in step with its order (writes only when something changed).
 function syncCutLists() {
   if (window._isDesigner) return;   // the designer can't change cut lists
@@ -4595,7 +4818,7 @@ function openCutModal(id) {
   document.getElementById('cut-notes').value = c?.notes || '';
   openModal('cut-modal');
   // A new cut list starts from the order's items (timber supply: the items are the cut list).
-  if (!c?.pieces?.length && !c?.groups?.length) { if (p.items?.length) copyItemsToCut(); else addCutRow(); }
+  if (!c?.pieces?.length && !c?.groups?.length) { if (liveItems(p).length) copyItemsToCut(); else addCutRow(); }
 }
 
 // Order items → cut pieces: L → L, B → W, W → T, same qty. Skips items already on the list; blank rows are replaced.
@@ -4621,7 +4844,7 @@ function copyItemsToCut() {
   renumberCut();
   let n = 0, extra = 0;
   const less = [];
-  p.items.forEach(it => {
+  liveItems(p).forEach(it => {
     const k = key(it.name, it.l, it.b, it.w), h = have.get(k), want = nos(it.qty);
     const pc = { id: rid(), name: it.name, from: it.name, l: prettySize(it.l), w: prettySize(it.b), t: prettySize(it.w), qty: it.qty, note: it.note || '' };
     if (!h) { addCutRow(pc); n++; return; }
@@ -5241,7 +5464,7 @@ function phBindPull(sc) {
     } else p.style.height = '0';
   });
 }
-const PH_FILTERS = () => [['all', 'All'], ...SECTIONS.map(s => [s.id, s.id === 'sec-ply' ? 'Plywood & Others' : s.label.replace(' Work', '').replace(' Supply', '')]), ['ready', 'Ready'], ['hold', 'On hold']];
+const PH_FILTERS = () => [['all', 'All'], ...SECTIONS.map(s => [s.id, s.id === 'sec-ply' ? 'Plywood & Others' : s.label.replace(' Work', '').replace(' Supply', '')]), ['ready', 'Ready'], ['hold', 'On hold'], ['cancelled', 'Cancelled']];
 function phOrdersHtml() {
   const all = (window._projects || []).filter(p => !isArchived(p)), f = window._ph.filter;
   if (!window._projLoaded && !all.length) return `<div class="ph-list">${'<div class="ph-sk"></div>'.repeat(7)}</div>`;
@@ -5253,6 +5476,7 @@ function phOrdersHtml() {
     return block(f === 'overdue' ? 'Overdue' : 'Due in the next 7 days', list) || '<div class="ph-empty">Nothing here \u2713</div>';
   }
   if (f === 'ready') return block('Ready to deliver', sorted(all.filter(isReady))) || '<div class="ph-empty">No orders are ready</div>';
+  if (f === 'cancelled') return block('Cancelled', (window._projects || []).filter(isCancelled).sort((a, b) => String(b.cancelledAt || '').localeCompare(String(a.cancelledAt || '')))) || '<div class="ph-empty">No cancelled orders</div>';
   if (f === 'hold') return block('On hold', sorted(all.filter(p => isOnHold(p) && !isDelivered(p)))) || '<div class="ph-empty">No orders on hold</div>';
   const secs = f === 'all' ? SECTIONS : SECTIONS.filter(s => s.id === f);
   let html = secs.map(s => block(s.label, sorted(all.filter(p => isActive(p) && s.match(p))))).join('');
@@ -5345,7 +5569,7 @@ function phSearchHtml(q) {
   const res = ql ? all.filter(p => [p.client, p.item, p.phone, p.orderNo, p.notes, ...(p.items || []).map(i => i.name)].join(' ').toLowerCase().includes(ql.replace(/^#/, '')))
     .sort((a, b) => (isDelivered(a) || isArchived(a)) - (isDelivered(b) || isArchived(b)) || (b.orderNo || 0) - (a.orderNo || 0)).slice(0, 60) : [];
   const r = p => `<button class="ph-row" onclick="phPickResult('${p.id}')"><span class="ph-av" style="background:${phSec(p).color}">${escHtml(phInitials(p.client))}</span><span class="ph-rm"><span class="ph-rt"><span>${escHtml(phName(p.client))}</span></span>
-    <span class="ph-rs">#${p.orderNo || '—'} \u00B7 ${p.archived ? 'Archived' : p.onHold ? 'On hold' : PH_STAGES[Math.min(p.status ?? 0, 4)]}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span></button>`;
+    <span class="ph-rs">#${p.orderNo || '—'} \u00B7 ${isCancelled(p) ? 'Cancelled' : p.archived ? 'Archived' : p.onHold ? 'On hold' : PH_STAGES[Math.min(p.status ?? 0, 4)]}${p.item ? ' \u00B7 ' + escHtml(p.item) : ''}</span></span></button>`;
   if (ql) return `<div class="ph-sec"><span>${res.length} found</span></div><div class="ph-list">${res.map(r).join('') || '<div class="ph-empty">Nothing matches</div>'}</div>`;
   const seen = window._ph.seen.map(phP).filter(Boolean);
   return (window._ph.recent.length ? `<div class="ph-sec"><span>Recent searches</span></div><div class="ph-recent">${window._ph.recent.map(s => `<button class="ph-chip" onclick="phSearchSet(this.textContent)">${escHtml(s)}</button>`).join('')}</div>` : '')
@@ -5393,9 +5617,9 @@ function phRenderOrder(fresh) {
   const sc = v.querySelector('.pv-scroll'), y = sc && !fresh ? sc.scrollTop : 0, draft = document.getElementById('ph-note')?.value || '';
   const admin = !!window._isAdmin, st = Math.min(p.status ?? 0, 4), sec = phSec(p), ds = phDrawState(p);
   const c = window._cutlists?.[p.id], pcs = c?.pieces || [], nos = ps => Math.round(ps.reduce((s, x) => s + (parseFloat(x.qty) || 1), 0) * 100) / 100;
-  const tags = [isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : '', p.onHold ? '<span class="chip warn">On hold</span>' : '', p.archived ? '<span class="chip plain">Archived</span>' : '',
+  const tags = [isNewOrder(p) ? '<span class="ph-tag new">NEW</span>' : '', isCancelled(p) ? `<span class="chip due">\u2715 Cancelled \u00B7 ${escHtml(p.cancelReason || '')}</span>` : '', p.onHold ? '<span class="chip warn">On hold</span>' : '', p.archived ? '<span class="chip plain">Archived</span>' : '',
     window._wl?.lateIds?.has(p.id) ? '<span class="chip due">Late risk</span>' : '', byDesigner(p) ? '<span class="chip plain">\u{1F3A8} Designer</span>' : '', p.bot ? `<span class="chip plain">\u{1F916} ${escHtml(p.bot)}</span>` : ''].join('');
-  const steps = PH_STAGES.map((s, i) => `<button class="ph-st ${i < st ? 'done' : i === st ? 'cur' : ''}" ${phCanStage() && !p.archived ? `onclick="phSetStage('${p.id}',${i})"` : 'disabled'}>${s.replace(' ', '<br>')}</button>`).join('');
+  const steps = PH_STAGES.map((s, i) => `<button class="ph-st ${i < st ? 'done' : i === st ? 'cur' : ''}" ${phCanStage() && !isArchived(p) ? `onclick="phSetStage('${p.id}',${i})"` : 'disabled'}>${s.replace(' ', '<br>')}</button>`).join('');
   const cps = admin && st === 1 && (window._carpenters || []).length ? `<div class="ph-cps">${window._carpenters.map(n => `<button class="ph-chip ${p.carpenter === n ? 'on' : ''}" onclick="phSetCarpenter('${p.id}','${escHtml(n).replace(/'/g, '&#39;')}')">${escHtml(n)}</button>`).join('')}</div>` : '';
   const canCut = hasCutList(p.projectType) && (admin || window._isDesigner);
   const acts = `<div class="ph-acts">
@@ -5403,7 +5627,7 @@ function phRenderOrder(fresh) {
     <button class="ph-act ${ds === 'done' ? 'g' : ds === 'na' ? '' : 'o'} ${phCanDraw() && drawingRelevant(p) ? '' : 'off'}" ${phCanDraw() && drawingRelevant(p) ? `onclick="phCycleDrawing('${p.id}')"` : ''}>${phI('pen')}${ds === 'done' ? 'Drawn' : ds === 'na' ? 'No drawing' : 'Drawing'}</button>
     <button class="ph-act ${pcs.length ? (pcs.every(x => x.done) ? 'g' : 'o') : ''} ${canCut || pcs.length ? '' : 'off'}" ${canCut ? `onclick="openCutModal('${p.id}')"` : pcs.length ? `onclick="document.getElementById('ph-cut')?.scrollIntoView({behavior:'smooth',block:'center'})"` : ''}>${phI('saw')}Cut list</button>
     ${p.driveFolderUrl ? `<a class="ph-act" href="${escHtml(p.driveFolderUrl)}" target="_blank" rel="noopener">${phI('folder')}Drive</a>`
-      : (admin || (window._isDesigner && byDesigner(p))) && isDriveAutomationOn() && !p.archived && p.driveFolderStatus !== 'pending' ? `<button class="ph-act" onclick="createFolderForProject('${p.id}')">${phI('folder')}Make folder</button>`
+      : (admin || (window._isDesigner && byDesigner(p))) && isDriveAutomationOn() && !isArchived(p) && p.driveFolderStatus !== 'pending' ? `<button class="ph-act" onclick="createFolderForProject('${p.id}')">${phI('folder')}Make folder</button>`
       : `<span class="ph-act off">${phI('folder')}${p.driveFolderStatus === 'pending' ? 'Creating\u2026' : 'Drive'}</span>`}</div>`;
   const fact = (k, val) => val ? `<div class="ph-fact"><span>${k}</span><b>${val}</b></div>` : '';
   const dl = p.deadline ? daysLeft(p.deadline) : null;
@@ -5418,14 +5642,12 @@ function phRenderOrder(fresh) {
     ${pcs.length ? `<div class="ph-fact" id="ph-cut" style="display:block"><div style="display:flex;justify-content:space-between"><span>Cut</span><b>${nos(pcs.filter(x => x.done))} of ${nos(pcs)} Nos</b></div><span class="ph-prog"><i style="width:${nos(pcs) ? nos(pcs.filter(x => x.done)) / nos(pcs) * 100 : 0}%"></i></span></div>` : ''}</div>`;
   // money, items (with Deliver), specs, internal notes: the same blocks as the order view
   const money = admin && window._showMoney ? `<div class="ph-sec"><span>Money</span>${balOf(p) ? `<button onclick="openPayModal('${p.id}')">Add payment</button>` : ''}</div><div class="ph-blk"><div class="pay-sum"><div><small>Total</small><b>${rupee(Number(p.amount) || 0)}</b></div><div><small>Received</small><b>${rupee(Number(p.advance) || 0)}</b></div><div><small>Balance</small><b>${balOf(p) ? rupee(balOf(p)) : 'Paid'}</b></div></div>${historyHtml(p)}</div>` : '';
-  const its = p.items || [], ndl = its.filter(it => it.deliveredAt).length;
-  const items = its.length ? `<div class="ph-sec"><span>Items \u00B7 ${its.length}${ndl ? ` \u00B7 ${ndl} delivered` : ''}</span>${admin && ndl < its.length ? `<button onclick="markAllDelivered('${p.id}')">Deliver all</button>` : admin && ndl ? `<button onclick="printChallan('${p.id}')">Challan</button>` : ''}</div>
-    <div class="ph-blk">${its.map((it, i) => {
+  const all = p.items || [], its = liveItems(p), ndl = its.filter(it => it.deliveredAt).length, ncx = all.length - its.length, open = admin && !isCancelled(p);
+  const items = all.length ? `<div class="ph-sec"><span>Items \u00B7 ${its.length}${ndl ? ` \u00B7 ${ndl} delivered` : ''}${ncx ? ` \u00B7 ${ncx} cancelled` : ''}</span>${open && ndl < its.length ? `<button onclick="markAllDelivered('${p.id}')">Deliver all</button>` : open && ndl ? `<button onclick="printChallan('${p.id}')">Challan</button>` : ''}</div>
+    <div class="ph-blk">${all.map((it, i) => {
       const dims = [it.l, it.b, it.w].filter(Boolean).map(fmtSize).join(' \u00D7 ');
-      const dlv = it.deliveredAt ? (admin ? `<button class="dlv on" onclick="toggleItemDelivered('${p.id}',${i})">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</button>` : `<span class="dlv on">\u2713 ${fmtDay(new Date(it.deliveredAt + 'T00:00:00'))}</span>`)
-        : admin ? `<button class="dlv" onclick="toggleItemDelivered('${p.id}',${i})">Deliver</button>` : '';
-      return `<div class="dt-item ${it.deliveredAt ? 'dlvd' : ''}"><div class="dt-item-n">${escHtml(it.name)}${dims ? `<span class="dt-note">${escHtml(dims)} in</span>` : ''}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div><div class="dt-item-q">${escHtml(it.qty || '1')} ${escHtml(it.unit || 'Nos')}</div>${dlv}</div>`;
-    }).join('')}${admin && ndl && ndl < its.length ? `<button class="ph-link" onclick="printChallan('${p.id}')">Print challan</button>` : ''}</div>` : '';
+      return `<div class="dt-item ${it.deliveredAt ? 'dlvd' : ''}${itemCancelled(it) ? ' cncl' : ''}"><div class="dt-item-n">${escHtml(it.name)}${dims ? `<span class="dt-note">${escHtml(dims)} in</span>` : ''}${itemCxNote(it)}${it.note ? `<span class="dt-note">${escHtml(it.note)}</span>` : ''}</div><div class="dt-item-q">${escHtml(it.qty || '1')} ${escHtml(it.unit || 'Nos')}</div>${itemBtns(p, it, i, admin, 0)}</div>`;
+    }).join('')}${open && ndl && ndl < its.length ? `<button class="ph-link" onclick="printChallan('${p.id}')">Print challan</button>` : ''}</div>` : '';
   const specs = p.notes ? `<div class="ph-sec"><span>Specs</span></div><div class="ph-blk"><div class="dt-specs">${escHtml(p.notes)}</div></div>` : '';
   const internal = admin && p.internalNotes ? `<div class="ph-sec"><span>Internal notes</span></div><div class="ph-blk"><div class="dt-specs">${escHtml(p.internalNotes)}</div></div>` : '';
   v.innerHTML = phTop('#' + (p.orderNo || '') + ' ' + (p.client || ''), `<button class="ph-ib" aria-label="Back" onclick="history.back()">${phI('back')}</button>`,
@@ -5461,7 +5683,9 @@ function phOrderMenu() {
     <button class="ph-mrow" onclick="phCloseSheet();phSetHold('${p.id}',${!p.onHold})">${phI('pause')}<span>${p.onHold ? 'Back from hold' : 'Put on hold'}</span></button>
     ${balOf(p) ? `<button class="ph-mrow" onclick="phCloseSheet();openPayModal('${p.id}')">${phI('rupee')}<span>Add payment</span></button>` : ''}
     ${(p.items || []).some(it => it.deliveredAt) ? `<button class="ph-mrow" onclick="phCloseSheet();printChallan('${p.id}')">${phI('print')}<span>Print challan</span></button>` : ''}
-    ${!p.archived ? `<button class="ph-mrow" onclick="phCloseSheet();phArchive('${p.id}')">${phI('box')}<span>Archive</span></button>` : `<button class="ph-mrow" onclick="phCloseSheet();restoreProject('${p.id}')">${phI('box')}<span>Restore order</span></button>`}`);
+    ${isCancelled(p) ? `<button class="ph-mrow" onclick="phCloseSheet();restoreCancelled('${p.id}')">${phI('box')}<span>Restore cancelled order</span></button>`
+      : !isDelivered(p) && !p.archived ? `<button class="ph-mrow" onclick="phCloseSheet();openCancel('${p.id}')">${phI('x')}<span>Cancel order</span></button>` : ''}
+    ${isCancelled(p) ? '' : !p.archived ? `<button class="ph-mrow" onclick="phCloseSheet();phArchive('${p.id}')">${phI('box')}<span>Archive</span></button>` : `<button class="ph-mrow" onclick="phCloseSheet();restoreProject('${p.id}')">${phI('box')}<span>Restore order</span></button>`}`);
 }
 function phArchive(id) {
   phConfirm('Archive this order?', 'You can restore it from Overview \u2192 Archived.', 'Archive', () => {

@@ -13,9 +13,12 @@ export const hasCutList = t => ['woodwork', 'timber', 'lathe', 'cnc'].includes(t
 export const defaultStep = t => (t === 'lathe' || t === 'cnc' ? t : '');
 
 export const isDelivered = p => (p.status ?? 0) >= 4;
-export const isArchived = p => !!p.archived;
-export const isReady = p => (p.status ?? 0) === 3 && !p.onHold && !p.archived;
-export const isOnHold = p => !!p.onHold && !p.archived;
+// Cancelled orders (app v5.6.0) are put away like archived ones; a cancelled item (cancelledAt) is out of every count
+export const isCancelled = p => !!p.cancelled;
+export const isArchived = p => !!p.archived || isCancelled(p);
+export const isReady = p => (p.status ?? 0) === 3 && !p.onHold && !isArchived(p);
+export const isOnHold = p => !!p.onHold && !isArchived(p);
+export const liveItems = p => (p.items || []).filter(it => !it.cancelledAt);
 export const isActive = p => !isDelivered(p) && !isReady(p) && !isOnHold(p) && !isArchived(p);
 export const needsDrawing = p => isActive(p) && !p.drawingDone && !p.drawingNA;
 
@@ -34,9 +37,10 @@ export const SECTIONS = {
   hold: p => isOnHold(p) && !isDelivered(p),
   running: p => !isDelivered(p) && !isArchived(p),
   delivered: p => isDelivered(p) && !isArchived(p),
-  archived: isArchived,
+  archived: p => !!p.archived,
+  cancelled: isCancelled,
 };
-export const sectionOf = p => isArchived(p) ? 'archived' : isDelivered(p) ? 'delivered' : isOnHold(p) ? 'on hold' : isReady(p) ? 'ready'
+export const sectionOf = p => isCancelled(p) ? 'cancelled' : isArchived(p) ? 'archived' : isDelivered(p) ? 'delivered' : isOnHold(p) ? 'on hold' : isReady(p) ? 'ready'
   : ({ woodwork: 'woodwork', lathe: 'lathe', timber: 'timber', cnc: 'cnc' })[p.projectType] || 'plywood, modular & others';
 
 const rid = () => Math.random().toString(36).slice(2, 10);
@@ -76,13 +80,14 @@ export function buildOrder(a, { bot, now = new Date().toISOString() } = {}) {
  */
 export function buildPieces(order, steps = {}, now = new Date().toISOString()) {
   const def = defaultStep(order.projectType);
-  return order.items.map((it, i) => {
+  return order.items.flatMap((it, i) => {
+    if (it.cancelledAt) return [];   // a cancelled item is never cut
     const step = steps[i] ?? def;
-    return {
+    return [{
       id: rid(), name: it.name, from: it.name, ...(it.id ? { item: it.id } : {}), l: it.l, w: it.b, t: it.w, qty: it.qty, wood: '', note: it.note || '',
       ...(step !== def ? { step } : {}), cs: [], hold: false,
       done: false, doneBy: '', doneAt: '', turned: false, turnedBy: '', turnedAt: '', cnc: false, cncBy: '', cncAt: '', createdAt: now,
-    };
+    }];
   });
 }
 /**
@@ -122,7 +127,7 @@ export function buildCustomPieces(order, rows, products = [], now = new Date().t
 export const cutMeta = p => ({
   rank: p.rank ?? null, dept: p.projectType === 'lathe' || p.projectType === 'cnc' ? p.projectType : 'wood',
   orderNo: p.orderNo || 0, client: p.client || '', title: p.item || '', deadline: p.deadline || '',
-  hidden: !!p.archived || (p.status ?? 0) >= 4,
+  hidden: !!p.archived || !!p.cancelled || (p.status ?? 0) >= 4,
 });
 
 // ── What the agent gets back ──
@@ -146,7 +151,7 @@ export function cutProgress(c, p) {
 
 export function orderRow(p, c, today = todayIST()) {
   const left = daysLeft(p.deadline, today);
-  const n = p.items?.length ? r2(p.items.reduce((t, x) => t + nos(x.qty), 0)) : 0;
+  const live = liveItems(p), n = live.length ? r2(live.reduce((t, x) => t + nos(x.qty), 0)) : 0;
   const cp = cutProgress(c, p);
   return {
     order_no: p.orderNo ? '#' + p.orderNo : null, id: p.id, client: p.client, description: p.item || '',
@@ -154,7 +159,8 @@ export function orderRow(p, c, today = todayIST()) {
     due: p.deadline || '', ...(left != null && !isDelivered(p) ? { days_left: left } : {}),
     ...(p.size === 'b' ? { job_size: 'Big' } : p.size === 's' ? { job_size: 'Small' } : {}),
     ...(p.carpenter ? { carpenter: p.carpenter } : {}),
-    ...(n ? { items: p.items.length, nos: n } : {}),
+    ...(n ? { items: live.length, nos: n } : {}),
+    ...(isCancelled(p) ? { cancelled: `${p.cancelledAt || ''} · ${p.cancelReason || ''}` } : {}),
     ...(cp ? { cut: `${cp.cut} of ${cp.nos}` } : {}),
     ...(p.bot ? { created_by: p.bot + ' 🤖' } : {}),
   };
@@ -171,7 +177,8 @@ export function orderDetail(p, c, today = todayIST()) {
     amount, received: advance, balance: Math.max(0, amount - advance),
     ...(p.latheValue ? { lathe_value: p.latheValue } : {}), ...(p.cncValue ? { cnc_value: p.cncValue } : {}),
     items: (p.items || []).map((it, i) => ({ no: i + 1, name: it.name, size: size(it), qty: `${it.qty} ${it.unit || 'Nos'}`,
-      ...(it.note ? { note: it.note } : {}), ...(it.deliveredAt ? { delivered_on: it.deliveredAt } : {}) })),
+      ...(it.note ? { note: it.note } : {}), ...(it.deliveredAt ? { delivered_on: it.deliveredAt } : {}),
+      ...(it.cancelledAt ? { cancelled_on: it.cancelledAt, cancel_reason: it.cancelReason || '' } : {}) })),
     specs: p.notes || '', internal_notes: p.internalNotes || '',
     notes: notes.slice(0, 10).map(n => ({ when: n.time, text: n.text })),
     ...(p.driveFolderUrl ? { drive_folder: p.driveFolderUrl } : {}),
