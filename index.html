@@ -31,7 +31,7 @@
 <title>Amar Furniture — Order Tracker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <style>
-/* ── v5.7.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
+/* ── v5.8.0 — Cut lists for the workshop tablet (/cut/); UI is Concept A with the liquid glass layer ── */
 :root{
   --ivory:#FAF9F5; --surface:#FFFFFF; --border:#E7E1D3; --ink:#1A1812; --ink2:#726A58; --ink3:#9C9483;
   --clay:#C1602F; --clay-soft:#F5E3D5;
@@ -192,6 +192,11 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .rp-back{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--ink2);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 .rp-back:hover{background:#F1EDE1}
 .rp-title{font-family:var(--serif);font-weight:700;font-size:22px;flex:1}
+/* Hide amounts in Reports (v5.8.0): one eye for the totals, one for the table */
+.rp-eyes{display:flex;gap:6px;flex:0 0 auto}
+.rp-eye{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--surface);border:1px solid var(--border);padding:6px 11px;border-radius:16px;cursor:pointer}
+.rp-eye.off{background:var(--clay-soft);border-color:var(--clay);color:var(--clay)}
+@media (pointer:coarse){.rp-eye{min-height:44px;padding:0 13px}}
 .rp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .rp-tab{font-size:12.5px;font-weight:700;color:var(--ink2);background:var(--surface);border:1px solid var(--border);padding:8px 14px;border-radius:20px}
 .rp-tab.on{background:var(--slate);border-color:var(--slate);color:#FAF9F5}
@@ -1258,7 +1263,7 @@ body.ph .due-chips{display:flex}
 <div id="auth-screen" style="display:none">
   <div class="brand-row">
     <div class="brand-tile"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FAF9F5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="4" rx="1.5"/><rect x="3" y="10.5" width="14" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg></div>
-    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.7.0</div></div>
+    <div><div class="brand-name">Amar Furniture</div><div class="brand-sub">Order Tracker · v5.8.0</div></div>
   </div>
   <div class="auth-card">
     <h2>Sign In</h2>
@@ -1340,7 +1345,7 @@ body.ph .due-chips{display:flex}
     <div class="rp-head">
       <button class="rp-back" aria-label="Back to orders" onclick="closeReports()"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="rp-title">Reports</div>
-      <button class="rp-back" id="rp-money-btn" onclick="toggleReportMoney()"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" id="rp-money-ico"></svg></button>
+      <span class="rp-eyes"><button class="rp-eye" id="rp-eye-cards" onclick="toggleReportMoney('cards')"></button><button class="rp-eye" id="rp-eye-rows" onclick="toggleReportMoney('rows')"></button></span>
     </div>
     <div class="rp-tabs" id="rp-tabs"></div>
     </div>
@@ -2113,7 +2118,7 @@ window.saveStatusUpdate = async function() {
 
 <script>
 // ── v1.4.0 ──
-const APP_VERSION = 'v5.7.0';
+const APP_VERSION = 'v5.8.0';
 
 // -- LANGUAGE --
 const LANG = {
@@ -3001,33 +3006,44 @@ function setMoneyBtn() {
   const label = window._showMoney ? 'Hide amounts' : 'Show amounts';
   btn.title = label; btn.setAttribute('aria-label', label);
 }
-// Reports (v5.7.0): the eye in the Reports header hides every ₹ amount there ("₹ ••••"), remembered per device
-// (af-rp-hide). An order opened from Reports follows it too.
-window._rpHide = false;
-try { window._rpHide = localStorage.getItem('af-rp-hide') === '1'; } catch {}
+// Reports (v5.7.0, v5.8.0): two eyes in the Reports header hide the ₹ amounts ("₹ ••••"), each remembered per device:
+// "Totals" for the summary cards at the top (af-rp-hide-cards), "Table" for the rows below, per customer / order
+// (af-rp-hide-rows). An order opened from Reports follows "Table".
+window._rpHide = { cards: false, rows: false };
+try {
+  const old = localStorage.getItem('af-rp-hide') === '1';   // the single v5.7.0 switch counts for both
+  window._rpHide.cards = (localStorage.getItem('af-rp-hide-cards') ?? (old ? '1' : '0')) === '1';
+  window._rpHide.rows  = (localStorage.getItem('af-rp-hide-rows')  ?? (old ? '1' : '0')) === '1';
+} catch {}
+const EYE_ON  = '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF = '<path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 3.9M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
 function setReportMoneyBtn() {
-  const btn = document.getElementById('rp-money-btn'), ico = document.getElementById('rp-money-ico');
-  if (!btn || !ico) return;
-  ico.innerHTML = window._rpHide
-    ? '<path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.2 3.9M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 6.5 10 6.5c1.6 0 3-.4 4.3-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'
-    : '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>';
-  const label = window._rpHide ? 'Show amounts' : 'Hide amounts';
-  btn.title = label; btn.setAttribute('aria-label', label);
+  [['cards', 'Totals'], ['rows', 'Table']].forEach(([k, l]) => {
+    const btn = document.getElementById('rp-eye-' + k); if (!btn) return;
+    const off = window._rpHide[k];
+    btn.classList.toggle('off', off);
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${off ? EYE_OFF : EYE_ON}</svg>${l}`;
+    const label = `${off ? 'Show' : 'Hide'} the amounts in the ${k === 'cards' ? 'totals at the top' : 'table'}`;
+    btn.title = label; btn.setAttribute('aria-label', label); btn.setAttribute('aria-pressed', off ? 'true' : 'false');
+  });
 }
-function toggleReportMoney() {
-  window._rpHide = !window._rpHide;
-  try { localStorage.setItem('af-rp-hide', window._rpHide ? '1' : '0'); } catch {}
+function toggleReportMoney(k) {
+  window._rpHide[k] = !window._rpHide[k];
+  try { localStorage.setItem('af-rp-hide-' + k, window._rpHide[k] ? '1' : '0'); } catch {}
   renderReports();
   if (window._odId && !window._odFromCard) renderOrderModal();
-  showToast(window._rpHide ? 'Amounts hidden in Reports' : 'Amounts shown in Reports');
+  showToast(`${k === 'cards' ? 'Totals' : 'Table'} amounts ${window._rpHide[k] ? 'hidden' : 'shown'}`);
 }
 function maskReportAmounts() {
   setReportMoneyBtn();
-  if (!window._rpHide) return;
+  const { cards, rows } = window._rpHide;
+  if (!cards && !rows) return;
   const body = document.getElementById('rp-body'); if (!body) return;
   const w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), hits = [];
   while (w.nextNode()) if (w.currentNode.nodeValue.includes('\u20B9')) hits.push(w.currentNode);
-  hits.forEach(n => { n.nodeValue = n.nodeValue.replace(/\u20B9\s?-?[\d,]+(\.\d+)?/g, '\u20B9 \u2022\u2022\u2022\u2022'); });
+  // The summary cards follow "Totals"; everything else (the tables below) follows "Table"
+  hits.forEach(n => { if (!(n.parentElement?.closest('.rp-cards') ? cards : rows)) return;
+    n.nodeValue = n.nodeValue.replace(/\u20B9\s?-?[\d,]+(\.\d+)?/g, '\u20B9 \u2022\u2022\u2022\u2022'); });
 }
 function toggleMoney() { window._showMoney = !window._showMoney; setMoneyBtn(); renderProjects(); if (window._odId) renderOrderModal(); showToast(window._showMoney ? 'Amounts shown' : 'Amounts hidden'); }
 setMoneyBtn();
@@ -3871,7 +3887,7 @@ function renderOrderModal() {
   if (!p) { closeOrderModal(); return; }
   document.getElementById('od-title').textContent = (p.orderNo ? '#' + p.orderNo + ' ' : '') + (p.client || '');
   const admin = !!window._isAdmin;   // money, internal notes and Edit are for admins only
-  const money = admin && (window._odFromCard ? window._showMoney : !window._rpHide);
+  const money = admin && (window._odFromCard ? window._showMoney : !window._rpHide.rows);
   const stage = getPipeline()[Math.min(p.status || 0, 4)].label;
   const bal = balOf(p);
   const fact = (k, v) => `<div><div class="od-k">${k}</div><div class="od-v">${v}</div></div>`;
